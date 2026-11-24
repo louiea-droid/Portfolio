@@ -56,17 +56,24 @@ function useGeometry() {
       depth: 0.8, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.08, bevelSegments: 4, curveSegments: 1,
     })
     geometry.center()
-    return { geometry, edges: new EdgesGeometry(geometry, 30) }
+    return { geometry, edges: new EdgesGeometry(geometry, 30), detail: new EdgesGeometry(geometry, 12) }
   }, [])
 }
 
-// Re-measure chapter offsets when the layout changes (fonts, images, resize, rotation).
-function useChapterTops() {
+// Re-measure chapters when the layout changes (fonts, images, resize, rotation):
+// each section's offset, and the horizontal centre of its .visual (in -1..1) so the
+// object lines up with the chapter's art slot whatever the layout does.
+function useChapters() {
   const tops = useRef([])
+  const states = useRef(STATES)
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
     const measure = () => {
       tops.current = CHAPTERS.map((id) => document.getElementById(id)?.offsetTop ?? 0)
+      states.current = STATES.map((st, i) => {
+        const r = document.querySelector(`#${CHAPTERS[i]} .visual`)?.getBoundingClientRect()
+        return r ? { ...st, x: ((r.left + r.width / 2) / innerWidth) * 2 - 1 } : st
+      })
       invalidate()
     }
     measure()
@@ -83,7 +90,7 @@ function useChapterTops() {
       removeEventListener('input', wake)
     }
   }, [invalidate])
-  return tops
+  return { tops, states }
 }
 
 /* ---------- Shaders ---------- */
@@ -149,25 +156,37 @@ function useGlyphTexture() {
 }
 
 // Screen of the device in the UI chapter: the case studies, drawn to a texture.
+// The monogram itself sits in the header bar as the app icon (see Monogram).
 function useScreenTexture(narrow) {
   return useMemo(() => {
     const w = narrow ? 360 : 800, h = narrow ? 720 : 520
     const c = document.createElement('canvas')
     c.width = w; c.height = h
     const ctx = c.getContext('2d')
+    const display = '"Bricolage Grotesque", system-ui, sans-serif'
+    const body = 'Geist, system-ui, sans-serif'
+    const wrap = (text, x, y, max, lh) => {
+      let line = ''
+      for (const word of text.split(' ')) {
+        if (ctx.measureText(line + word).width > max && line) { ctx.fillText(line.trim(), x, y); y += lh; line = '' }
+        line += word + ' '
+      }
+      ctx.fillText(line.trim(), x, y)
+      return y + lh
+    }
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h)
-    ctx.fillStyle = '#2b2fd9'; ctx.fillRect(0, 0, w, 56)
-    ctx.fillStyle = '#ffffff'; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText('LA', 24, 38)
-    const items = projects.filter((p) => p.chapter === 'ui')
-    items.forEach((p, i) => {
-      const y = 88 + i * 120
-      ctx.fillStyle = '#eef0f8'; ctx.beginPath(); ctx.roundRect(24, y, w - 48, 96, 14); ctx.fill()
-      ctx.fillStyle = '#14163b'; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText(p.name, 44, y + 40)
-      ctx.fillStyle = '#555a7a'; ctx.font = '400 18px system-ui, sans-serif'; ctx.fillText(p.title, 44, y + 72)
-    })
-    // Empty rows for work still to come.
-    for (let i = items.length; i < 3; i++) {
-      ctx.fillStyle = '#f4f5fb'; ctx.beginPath(); ctx.roundRect(24, 88 + i * 120, w - 48, 96, 14); ctx.fill()
+    ctx.fillStyle = '#2b2fd9'; ctx.fillRect(0, 0, w, 64)
+    ctx.fillStyle = '#ffffff'; ctx.font = `600 20px ${body}`; ctx.fillText('Case studies', narrow ? 96 : 120, 40)
+    let y = 104
+    for (const p of projects.filter((q) => q.chapter === 'ui')) {
+      ctx.fillStyle = '#555a7a'; ctx.font = `500 18px ${body}`; ctx.fillText(`${p.name}, ${p.year}`, 32, y)
+      ctx.fillStyle = '#14163b'; ctx.font = `700 ${narrow ? 30 : 38}px ${display}`
+      y = wrap(p.title, 32, y + 46, w - 64, narrow ? 34 : 42)
+      ctx.fillStyle = '#555a7a'; ctx.font = `400 20px ${body}`
+      y = wrap(p.details, 32, y + 6, w - 64, 30) + 12
+      ctx.fillStyle = '#2b2fd9'; ctx.beginPath(); ctx.roundRect(32, y, 180, 44, 22); ctx.fill()
+      ctx.fillStyle = '#ffffff'; ctx.font = `600 18px ${body}`; ctx.fillText('Open case study', 52, y + 28)
+      y += 84
     }
     const t = new CanvasTexture(c)
     t.colorSpace = SRGBColorSpace
@@ -178,7 +197,7 @@ function useScreenTexture(narrow) {
 
 function useSlab(narrow) {
   return useMemo(() => {
-    const w = narrow ? 1.9 : 4, h = narrow ? 3.7 : 2.6, r = narrow ? 0.28 : 0.2
+    const w = narrow ? 1.9 : 4.6, h = narrow ? 3.7 : 3, r = narrow ? 0.28 : 0.22
     const s = new Shape()
     s.moveTo(-w / 2 + r, -h / 2)
     s.lineTo(w / 2 - r, -h / 2); s.absarc(w / 2 - r, -h / 2 + r, r, -Math.PI / 2, 0)
@@ -196,11 +215,11 @@ function useSlab(narrow) {
 const LAYER_COLORS = ['#6c7bff', '#a66cff', '#ff6cc7', '#ff9a6c']
 
 function Monogram({ input, narrow, reduced }) {
-  const { geometry, edges } = useGeometry()
+  const { geometry, edges, detail } = useGeometry()
   const glyphs = useGlyphTexture()
   const screen = useScreenTexture(narrow)
   const slab = useSlab(narrow)
-  const tops = useChapterTops()
+  const { tops, states } = useChapters()
 
   const layerCount = narrow ? 2 : 4
   const inks = useMemo(() => [inkShader('#ffe800', false), inkShader('#ff48b0', false), inkShader('#0078bf', true)], [])
@@ -216,7 +235,7 @@ function Monogram({ input, narrow, reduced }) {
   const glyphPos = useMemo(() => glyphBase.slice(), [glyphBase])
 
   const outer = useRef(), inner = useRef(), light = useRef()
-  const solid = useRef(), clay = useRef(), outline = useRef(), wire = useRef(), points = useRef()
+  const solid = useRef(), clay = useRef(), outline = useRef(), wire = useRef(), wireFill = useRef(), points = useRef()
   const inkMeshes = useRef([]), layerMeshes = useRef([])
   const grid = useRef(), device = useRef(), deviceScreen = useRef()
 
@@ -229,14 +248,14 @@ function Monogram({ input, narrow, reduced }) {
     clock.current += dt
     const time = clock.current
     const { index, t } = chapterProgress(tops.current, scrollY, innerHeight)
-    const target = stateAt(index, t)
+    const target = stateAt(index, t, states.current)
     const k = reduced ? 1 - Math.exp(-dt * 10) : 1 - Math.exp(-dt * 5)
     const s = (cur.current = mixState(cur.current, target, k))
 
     // Placement: beside the text on wide screens, above it on narrow ones.
     const { width, height } = state.viewport
-    const unit = narrow ? Math.min(0.62, width / 4.4) : Math.min(0.68, width / 14)
-    outer.current.position.set(narrow ? 0 : s.x * width * 0.135, narrow ? height * 0.18 : s.y * height * 0.25, 0)
+    const unit = narrow ? Math.min(0.5, width / 5.6) : Math.min(0.68, width / 14)
+    outer.current.position.set(narrow ? 0 : (s.x * width) / 2, narrow ? height * 0.18 : s.y * height * 0.25, 0)
     outer.current.scale.setScalar(s.scale * unit)
 
     // Pointer, drag spin, idle motion.
@@ -261,8 +280,9 @@ function Monogram({ input, narrow, reduced }) {
 
     inner.current.rotation.set((0.12 + l.y) * flat, rotY * flat, -0.04 * flat)
     inner.current.scale.set(1, 1, 1 - 0.92 * s.halftone)
-    inner.current.scale.multiplyScalar((1 - 0.5 * s.device) * (1 + (0.3 * l.frame - 0.15) * keyed))
-    inner.current.position.set(0, float + s.device * slab.h * 0.22, s.device * 0.5)
+    inner.current.scale.multiplyScalar((1 - 0.92 * s.device) * (1 + (0.3 * l.frame - 0.15) * keyed))
+    // UI chapter: the monogram becomes the app icon in the screen's header bar.
+    inner.current.position.set(-s.device * slab.w * 0.4, float + s.device * slab.h * 0.405, s.device * 0.3)
 
     light.current.position.set(p.x * 6, p.y * 4 + 3, 6)
 
@@ -296,6 +316,7 @@ function Monogram({ input, narrow, reduced }) {
 
     // Web: the triangle mesh as a wireframe, with drifting glyphs.
     wire.current.material.opacity = vis(wire.current, s.wire)
+    wireFill.current.material.opacity = vis(wireFill.current, s.wire * 0.14)
     points.current.material.opacity = vis(points.current, narrow ? 0 : s.wire)
     if (points.current.visible && !reduced) {
       const pos = points.current.geometry.attributes.position
@@ -324,7 +345,7 @@ function Monogram({ input, narrow, reduced }) {
       <pointLight position={[5, -3, 2]} intensity={24} color="#5be0c4" />
 
       <group ref={outer}>
-        <gridHelper ref={grid} args={[6, 12, '#f29b38', '#5a5a5a']} position={[0, -1.25, 0]}
+        <gridHelper ref={grid} args={[2.8, 8, '#f29b38', '#5a5a5a']} position={[0, -1.25, 0]}
           material-transparent material-depthWrite={false} />
 
         <group ref={device}>
@@ -351,7 +372,10 @@ function Monogram({ input, narrow, reduced }) {
           <lineSegments ref={outline} geometry={edges}>
             <lineBasicMaterial color="#f29b38" transparent />
           </lineSegments>
-          <mesh ref={wire} geometry={geometry}>
+          <lineSegments ref={wire} geometry={detail}>
+            <lineBasicMaterial color="#5be0c4" transparent />
+          </lineSegments>
+          <mesh ref={wireFill} geometry={geometry}>
             <meshBasicMaterial color="#5be0c4" wireframe transparent depthWrite={false} />
           </mesh>
           <points ref={points}>

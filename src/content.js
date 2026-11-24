@@ -17,26 +17,26 @@ export const profile = {
 export const chapters = [
   { id: 'intro', title: profile.name, lede: profile.pitch },
   {
-    id: 'graphic', number: '01', title: 'Graphic design',
-    lede: "Posters, social graphics and print layouts. I've made my church's weekly material since 2019, so I'm used to deadlines that don't move.",
+    id: 'graphic', number: '01', nav: 'Graphic', title: 'Graphic design',
+    lede: "Posters, social graphics and print layouts. I've designed my church's posters and social posts since 2019.",
   },
   {
-    id: 'image', number: '02', title: 'Photo and video editing',
-    lede: 'I shot and edited portraits, food and events as a freelancer for three years, and I still cut video for church services. Try the sliders: they grade the object live.',
+    id: 'image', number: '02', nav: 'Photo and video', title: 'Photo and video editing',
+    lede: 'I shot and edited portraits, food and events as a freelancer for three years, and I still edit photos and video for church presentations. Try the sliders: they grade the object live.',
   },
   {
-    id: 'model', number: '03', title: '3D modelling and animation',
+    id: 'model', number: '03', nav: '3D', title: '3D modelling and animation',
     lede: 'I model and animate in Blender and design parts in Fusion 360. Drag the timeline to play the keyframes yourself.',
   },
   {
-    id: 'web', number: '04', title: 'Web development',
+    id: 'web', number: '04', nav: 'Web', title: 'Web development',
     lede: "React, plain JavaScript, Tailwind, Supabase and Firebase. This site is an example: the code next to the object is the code that builds it.",
   },
   {
-    id: 'ui', number: '05', title: 'UI and UX design',
+    id: 'ui', number: '05', nav: 'UI and UX', title: 'UI and UX design',
     lede: 'I plan screens around what people are trying to get done, then build them and test them in a real browser.',
   },
-  { id: 'contact', number: '06', title: 'About me' },
+  { id: 'contact', number: '06', nav: 'About', title: 'About me' },
 ]
 
 // `chapter` places each project in the story. Optional media (files in /public, paths start with '/'):
@@ -49,12 +49,12 @@ export const projects = [
     chapter: 'graphic',
     name: 'Church media',
     title: 'Posters and social graphics',
-    summary: 'Weekly posters and social posts for Tugbungan Alliance Church.',
+    summary: 'Posters and social posts for Tugbungan Alliance Church.',
     details:
-      'I design the posters and social media graphics for church events and services, and keep the member records in spreadsheets. Most pieces go from brief to posted within a few days.',
+      'I design the posters and social media graphics for church events and services. I also edit the photos and videos shown during services, and keep the member records in spreadsheets.',
     role: 'Multimedia designer (volunteer)',
     year: '2019 to now',
-    outcome: 'Six years of weekly material',
+    outcome: 'Ongoing since 2019',
   },
   {
     id: 'photos',
@@ -63,7 +63,7 @@ export const projects = [
     title: 'Portraits, food and events',
     summary: 'Shooting and editing for clients, from portraits to full event coverage.',
     details:
-      'I photographed portraits, food and events for private clients, then edited and delivered the final sets: colour, retouching and cropping for print and social.',
+      'I photographed portraits, food and events for clients, then edited and delivered the final images.',
     role: 'Photographer and photo editor',
     year: '2022 to 2024',
     outcome: 'Shot, edited and delivered start to finish',
@@ -74,9 +74,9 @@ export const projects = [
     chapter: 'model',
     name: '3D work',
     title: 'Models, renders and animation',
-    summary: 'Modelled, lit, animated and rendered in Blender; mechanical parts in Fusion 360.',
+    summary: 'Models and animation in Blender; parts designed in Fusion 360.',
     details:
-      'A selection of my 3D work. Each piece starts as a rough blockout, then goes through modelling, materials, lighting, animation and a final render.',
+      'A selection of my 3D work: modelling and animation in Blender, and part design in Fusion 360. Renders and clips are coming soon.',
     role: '3D modelling and animation',
     year: '2026',
     outcome: 'Blender and Fusion 360',

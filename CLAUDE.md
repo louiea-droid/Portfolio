@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Personal portfolio of Louie Apolinario, a working product designer and computer engineer (positioned as equal parts design and engineering; SaaS, dashboards, mobile, front-end). Single-page React 19 + Vite site, plain CSS, no router, no UI or animation libraries. Deployed on Vercel.
+Personal portfolio of Louie Apolinario, a computer engineer (BS CpE, 2025) who works as a web/full-stack developer, 3D modeller and animator (Blender, Fusion 360), graphic designer, and photo/video editor. Single-page React 19 + Vite site, plain CSS, no router. The 3D is Three.js through React Three Fiber. Deployed on Vercel.
 
 ## Working preferences (from the owner)
 
@@ -11,8 +11,9 @@ Personal portfolio of Louie Apolinario, a working product designer and computer 
   - scroll/motion work → `scroll-experience`; speed and jank → `web-performance-optimization`
   - writing or editing site copy → `humanizer`
   - design/UX critique → the `ui-ux-designer` agent in `.claude/agents/`
-  - check changes visually in a real browser with the Playwright plugin (desktop ~1366px and mobile 390px, light and dark)
-- Keep it dependency-free: CSS and native browser APIs over libraries.
+  - check changes visually in a real browser with the Playwright plugin (desktop ~1366px and mobile 390px)
+- Dependencies: `three` and `@react-three/fiber` are the only runtime libraries (owner installed them). No drei, GSAP, Lenis or other animation/UI libs; `three/examples/jsm` addons are fine. Prefer CSS and native APIs for everything else.
+- **Never invent content.** Projects, results, numbers and experience must come from the owner (their resume is the source). Don't publish their phone number or street address; city-level location is fine.
 - Delete the `.playwright-mcp/` screenshot folder after browser checks.
 
 ## Commands
@@ -22,7 +23,7 @@ npm run dev      # Vite dev server
 npm run build    # production build to dist/
 npm run lint     # ESLint (flat config, react-hooks v7 rules)
 npm run preview  # serve the built dist/
-npm test         # assert-based check of the contact form validation (scripts/check-contact.mjs)
+npm test         # assert checks: contact validation + scroll/scene math (scripts/check-*.mjs)
 npx vercel dev   # run the site plus the /api function locally (needs Vercel CLI login)
 ```
 
@@ -30,37 +31,39 @@ There's no UI test suite. Verify with `npm run lint`, `npm test`, `npm run build
 
 ## Architecture
 
-- `src/content.js`: **all site copy and data** (profile, links, projects, process steps, about facts). Content edits go here, not in JSX. In each project, `tags` drives the Work filter chips, `kind` picks the CSS wireframe thumbnail (`dashboard | mobile | flow | list`), and `hue` tints it.
-- `src/App.jsx`: every component in one file (Intro, Backdrop, Hero, Work + case-study dialog, Process, About, Contact, Toolbar).
-- `src/index.css`: all styles. Design tokens live on `:root` and `:root[data-theme='dark']`.
-- `index.html` has an inline script that sets `data-theme` before first paint. React reads that initial value; theme changes go through `localStorage`. It also loads Vercel Web Analytics (`/_vercel/insights/script.js`), but not on localhost.
+The page is a seven-chapter scroll story. One 3D "LA" monogram, on a fixed canvas behind the content, changes form per chapter: glossy intro → risograph print (graphic design) → graded translucent layers (photo and video) → Blender-style viewport with a keyframe scrubber (3D) → wireframe next to the code that builds it (web) → device screen (UI/UX) → glossy again (about + contact). Each chapter borrows the look of the tool it's about.
+
+- `src/content.js`: **all site copy and data** (profile, `chapters`, projects, process, stack, experience, about). Content edits go here, not in JSX. Each project's `chapter` field places it in the story; optional `image`/`video`/`gallery` fields add media.
+- `src/App.jsx`: page shell: chapter sections, `ChapterNav`, project cards, `CaseDialog`, `Contact`.
+- `src/visuals.jsx`: each chapter's visual. `.static` parts are the CSS fallback art (shown without WebGL or before the 3D loads, hidden by `html.webgl`); controls (grade sliders, clip strip, keyframe timeline, code panel) always show. `Mark` draws the LA from the same outlines the 3D uses.
+- `src/scene/progress.js`: pure math, no DOM. `CHAPTERS` (section ids in order), `STATES` (one pose per chapter: effect weights `gloss halftone layers viewport wire device` + `x y scale rotY`), `chapterProgress()` and `stateAt()`. Tested by `scripts/check-progress.mjs`.
+- `src/scene/Stage.jsx`: lazy-loads `Scene.jsx` after first idle, skips it without WebGL2, and an error boundary keeps the CSS fallback if the chunk fails. Tracks pointer and drag-to-spin in a ref.
+- `src/scene/Scene.jsx`: the R3F `<Canvas>` (`frameloop="demand"`) and `Monogram`. Every chapter form is weighted by its State key, so neighbouring chapters blend.
+- `src/scene/monogram.js`: the L and A outlines. `src/scene/controls.js`: `grade` and `timeline`, shared mutable state that chapter controls write (via `setGrade`/`setFrame`) and the scene reads each frame.
+- `src/index.css`: all styles. Each `.chapter-<id>` sets its own palette tokens (`--bg --fg --muted --accent --line --surface`).
+- `index.html` loads fonts (Bricolage Grotesque, Geist, Geist Mono) and Vercel Web Analytics (`/_vercel/insights/script.js`, not on localhost).
 - `api/contact.js`: Vercel serverless function. It validates input with `api/_validate.js` (files starting with `_` aren't routes), drops honeypot submissions (`company` field), and emails the message through the Resend REST API. It needs the `RESEND_API_KEY` env var on Vercel (optional: `CONTACT_TO`); without the key it returns 503 and the form tells visitors to email directly.
 - `public/og.png` (1200×630 link preview), `public/favicon.svg` (the "LA" mark), and `public/robots.txt`. Once the domain is final, `og:image` in `index.html` should become an absolute URL.
 
 ### Behaviours that span files
 
-- **Design concept:** the page is a design-tool canvas. Dot-grid background, projects shown as "frames" with names above them, selection boxes with handles, an inspector panel, a bottom floating toolbar for navigation. Accent `--select` (selection blue). Fonts: Bricolage Grotesque (display, condensed via `font-stretch`) and Geist (body), loaded from Google Fonts in `index.html`.
-- **Intro → hero choreography:** `Intro` shows once per session (`sessionStorage.intro`). It's removed by a timer after its 0.6s wipe, never by `transitionend`, which didn't fire reliably and left the hero stuck invisible. When it leaves, `App` adds `html.play`. CSS pauses every hero/toolbar animation with `html:not(.play) ... { animation-play-state: paused }`. Hero timings (`draw`, `cursor` keyframes) are tuned to each other, so change them together.
-- **Deep links:** `#work/<project id>` opens that case study. `Work` keeps the hash in sync with `history.replaceState` and listens to `hashchange`. A deep link skips the intro.
-- **Section tracking:** one IntersectionObserver in `App` sets the active section. `Toolbar` slides `.toolbar-pill` to it, re-measuring with a ResizeObserver.
-- **Scroll reveal:** add class `reveal` to an element. The observer in `App` adds `.in`. Children of `.frames.reveal` / `.flow.reveal` stagger by a `--i` inline style.
-- **View Transitions:** the `transition()` helper wraps theme switches and filtering (`flushSync` inside `startViewTransition`). Frames need unique `viewTransitionName`s.
-- **Draggable headline:** dragging works with a mouse only (touch keeps scrolling). Arrow keys move it, Escape or double-click resets. Its live X/Y/W/H shows in the inspector.
-- **Smoothness rules:**
-  - Pointer-driven effects write at most one style per animation frame, and CSS transitions do the easing. The spotlight moves via `translate` + `--x/--y`, and the dragged headline transitions `translate`.
-  - The dot grid is a fixed `body::before` layer (no repaint on scroll), and the spotlight offsets its own dots to stay aligned with it.
-  - Don't use `filter: blur()` on large animated elements; use a radial gradient instead.
-  - Don't do full-screen mask repaints on mouse move.
-- **Scroll-linked motion** (progress bar, hero easing back, thumbnail parallax) uses CSS `animation-timeline: scroll()/view()`. It's inside `@supports` + `prefers-reduced-motion: no-preference`, so unsupported browsers simply get no effect. Scrolling itself stays native: no scroll hijacking or smooth-scroll library.
-- **Reduced motion** is respected globally in CSS and in JS (`reducedMotion()` skips the pointer spotlight and shortens the intro).
+- **Stacking:** the canvas is `position: fixed; z-index: 1; pointer-events: none`. Section backgrounds paint below it and `.chapter-text`, `.panel`, `.keys` and `.viewport-bar` sit above it (`z-index: 2`). Sections must not create stacking contexts (no transform/opacity/filter on `.chapter`), or the 3D disappears behind them.
+- **Scroll → scene:** the scene reads `scrollY` and each chapter's `offsetTop` (re-measured by a ResizeObserver on `body`). A pose holds until 60% through a chapter, then blends into the next. When the window is centred on a section the object sits in that chapter's art slot; `STATES` x/y/scale are tuned to the layout, so retune them after layout changes.
+- **Render on demand:** the canvas renders only after scroll/pointer/input/resize events and while a pose is still easing or something idles (float, turntable, glyphs). New moving parts must keep calling `invalidate()`.
+- **Narrow screens** (≤720px or coarse pointer): object centred above the text, DPR ≤ 1.5, no antialias, 2 photo layers, no glyphs. Chapter text gets an opaque background so it reads over the object.
+- **Deep links:** `#work/<project id>` opens that case study. `App` keeps the hash in sync with `history.replaceState` and listens to `hashchange`.
+- **Chapter tracking:** one IntersectionObserver in `App` sets the active chapter for `ChapterNav` (`mix-blend-mode: difference`, so it reads on every palette).
+- **Scroll reveal:** add class `reveal`; the observer in `App` adds `.in`. The code panel's typing effect (`.type`) runs off the same class.
+- **Reduced motion:** CSS shortens all animations; the scene drops cursor tracking, float, turntable and glyph drift but still changes pose with scroll.
+- Scrolling stays native: no scroll hijacking or smooth-scroll library.
 
 ### Lint gotcha
 
-`eslint-plugin-react-hooks` v7 flags synchronous `setState` inside effects and reading refs during render. DOM-measurement updates (e.g. the toolbar pill) write to element styles through refs instead of state.
+`eslint-plugin-react-hooks` v7 flags synchronous `setState` inside effects, reading refs during render, and **mutating module-level or hook-returned objects** (including inside `useFrame` and event handlers). Use setters in the owning module (`controls.js`), `<primitive attach>` for scene properties, and mutate three objects through refs.
 
 ## Open content gaps
 
-- Project thumbnails are CSS sketches. Real screenshots (add `image`/`alt` fields in `content.js`) are the top priority.
-- Case-study `details`/`role`/`outcome` text and the About stats were drafted from early summaries and need confirming by the owner.
+- Projects have no images yet. Real work (posters, photos, renders, site screenshots) via `image`/`alt`/`gallery` in `content.js` is the top priority; the 3D and graphics projects are placeholders until then.
+- The newest experience entry is labelled "Independent"; the owner should confirm the label.
 - `profile.links` is empty (LinkedIn, résumé PDF in `/public`).
-- The contact intro promises a reply "within two working days"; the owner should confirm that.
+- Redesign concepts B (explorable 3D studio desk) and C (editorial layout with 3D accents) are saved for later in `docs/superpowers/specs/2026-11-24-story-redesign-design.md`.

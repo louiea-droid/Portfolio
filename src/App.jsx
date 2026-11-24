@@ -32,6 +32,9 @@ export default function App() {
     return () => io.disconnect()
   }, [])
 
+  // Theme the fixed nav from the chapter behind it.
+  useEffect(() => { document.documentElement.dataset.chapter = active }, [active])
+
   // Keep the URL in sync so a single case study can be shared.
   useEffect(() => {
     if (open) history.replaceState(null, '', `#work/${open.id}`)
@@ -58,7 +61,10 @@ export default function App() {
             <p className="intro-role">{profile.role}</p>
             <h1 className="intro-name">{intro.title}</h1>
             <p className="lede">{intro.lede}</p>
-            <p className="availability"><i aria-hidden="true" />{profile.availability}</p>
+            <div className="intro-actions">
+              <a className="btn btn-primary" href="#get-in-touch">Start a project</a>
+              <p className="availability"><i aria-hidden="true" />{profile.availability}</p>
+            </div>
           </div>
           <div className="visual" aria-hidden="true"><GlossVisual /></div>
           <a className="scroll-cue" href="#graphic">Scroll to see the work</a>
@@ -117,10 +123,11 @@ function ChapterNav({ active }) {
         {chapters.filter((c) => c.number).map((c) => (
           <li key={c.id}>
             <a href={`#${c.id}`} aria-current={active === c.id ? 'true' : undefined}>
-              <span className="num">{c.number}</span><span className="label">{c.title}</span>
+              <span className="num">{c.number}</span><span className="label">{c.nav}</span>
             </a>
           </li>
         ))}
+        <li><a href="#get-in-touch" className="nav-contact"><span className="label">Contact</span></a></li>
       </ol>
     </nav>
   )
@@ -238,7 +245,7 @@ function Contact() {
   }
 
   return (
-    <div className="contact">
+    <div className="contact" id="get-in-touch">
       <h3>Have something to make?</h3>
       <p>Tell me what you need: a website, a 3D model, a poster or an edit.</p>
 
