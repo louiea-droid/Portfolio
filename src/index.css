@@ -57,7 +57,7 @@ button, input, textarea { font: inherit; color: inherit; }
   align-items: center;
 }
 .chapter-text { position: relative; z-index: 2; display: grid; gap: 24px; max-width: 34rem; }
-.visual { position: relative; z-index: 2; min-height: min(60vh, 560px); }
+.visual { position: relative; min-height: min(60vh, 560px); }
 .chapter-image, .chapter-web { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 .chapter-image .chapter-text, .chapter-web .chapter-text { order: 2; }
 
@@ -297,6 +297,7 @@ html.webgl .static { visibility: hidden; }
 .panel, .viewport, .code {
   width: min(100%, 440px); background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
 }
+.panel, .keys, .viewport-bar { position: relative; z-index: 2; }
 .panel { display: grid; gap: 14px; padding: 16px; font-size: 0.8125rem; }
 .panel-title { font-weight: 600; }
 .slider, .clips { display: grid; grid-template-columns: 1fr auto; gap: 6px; color: var(--muted); }

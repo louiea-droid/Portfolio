@@ -5,13 +5,13 @@ export const CHAPTERS = ['intro', 'graphic', 'image', 'model', 'web', 'ui', 'con
 
 const base = { gloss: 0, halftone: 0, layers: 0, viewport: 0, wire: 0, device: 0, x: 1.4, y: 0, scale: 1, rotY: 0 }
 
-// Effect weights are 0..1. x/y in world units; the object sits opposite the text.
+// Effect weights are 0..1. x/y are relative offsets (Scene scales them to the viewport); the object sits opposite the text.
 export const STATES = [
   { ...base, gloss: 1, x: 1.2, scale: 1.25, rotY: -0.35 },
   { ...base, halftone: 1, x: 1.5, rotY: 0 },
-  { ...base, layers: 1, x: -1.5, rotY: 0.6 },
-  { ...base, viewport: 1, x: 1.5, y: -0.1, rotY: -0.5 },
-  { ...base, wire: 1, x: -1.5, rotY: 0.9 },
+  { ...base, layers: 1, x: -1.5, y: 0.65, rotY: 0.6 },
+  { ...base, viewport: 1, x: 1.5, y: 0, rotY: -0.5 },
+  { ...base, wire: 1, x: -1.5, y: 0.9, scale: 0.8, rotY: 0.5 },
   { ...base, device: 1, x: 1.5, scale: 0.9, rotY: -0.25 },
   { ...base, gloss: 1, x: 1.6, scale: 1.1, rotY: 0.3 },
 ]
