@@ -6,14 +6,14 @@
 
 **Architecture:** Chapters are plain HTML `<section>`s with real content, so the page works without WebGL. A fixed `<canvas>` behind them is driven by a pure scroll→state function (`stateAt(chapterProgress(...))`) evaluated in one rAF loop; Three.js is lazy-loaded after first paint. Chapter UI (grade sliders) talks to the scene through one shared mutable object, not React state.
 
-**Tech Stack:** React 19, Vite 8, plain CSS, `three` (only new runtime dependency), Node `assert` scripts for tests, Playwright plugin for browser checks.
+**Tech Stack:** React 19, Vite 8, plain CSS, `three` + `@react-three/fiber` (owner-installed), Node `assert` scripts for tests, Playwright plugin for browser checks.
 
 **Spec:** `docs/superpowers/specs/2026-11-24-story-redesign-design.md`
 
 ## Global Constraints
 
-- Three.js is the one allowed new runtime dependency. No R3F, GSAP, Lenis or other animation/3D libs. `three/examples/jsm` addons are allowed.
-- Three.js is loaded with dynamic `import()` after first paint; chapter text must render without it.
+- `three` and `@react-three/fiber` are the allowed new runtime dependencies (owner installed both). No drei, GSAP, Lenis or other animation/3D libs. `three/examples/jsm` addons are allowed.
+- The 3D scene (three + R3F) is loaded with `React.lazy` + dynamic `import()` after first paint; chapter text must render without it.
 - Scrolling stays native. No scroll hijacking, no smooth-scroll library, no `preventDefault` on wheel/touch.
 - Respect `prefers-reduced-motion` (object still, one pose per chapter, no cursor tracking), keyboard use and screen readers.
 - Without WebGL (or if the `three` chunk fails) every chapter shows a static CSS visual; the page stays fully usable.
@@ -40,8 +40,8 @@
 |------|----------------|
 | `src/scene/progress.js` | Pure math: scroll position → `{ index, t }`, and chapter state blending. No DOM, no three. |
 | `src/scene/controls.js` | Shared mutable `grade` object written by chapter-2 sliders, read by the scene each frame. |
-| `src/scene/Stage.jsx` | React component: fixed canvas, lazy-loads `world.js`, measures chapters, runs the rAF loop, falls back to CSS. |
-| `src/scene/world.js` | Three.js: renderer, camera, lights/env, monogram mesh, per-chapter materials/effects, `update(state, pointer, dt)`. |
+| `src/scene/Stage.jsx` | React component: lazy-loads `Scene.jsx` with `React.lazy` after first idle, error boundary falls back to CSS visuals, adds `html.webgl` on success. |
+| `src/scene/Scene.jsx` | R3F: `<Canvas>`, lights/env, `Monogram` mesh, per-chapter materials/effects; reads scroll and pointer inside `useFrame`. |
 | `src/App.jsx` | Shell: chapter sections, chapter index nav, case-study dialog, contact form. |
 | `src/content.js` | Add `chapters` (titles/kickers/lede copy per chapter). Existing data unchanged. |
 | `src/index.css` | Full rewrite: base, nav, per-chapter art direction, static fallback visuals. |
@@ -150,18 +150,18 @@ Each chapter gets its own look (from the spec's table) plus a static CSS visual 
 ### Task 4: Three.js stage and intro monogram
 
 **Files:**
-- Create: `src/scene/Stage.jsx`, `src/scene/world.js`
+- Create: `src/scene/Stage.jsx`, `src/scene/Scene.jsx`
 - Modify: `src/App.jsx` (render `<Stage />` once, before `<main>`), `src/index.css`, `package.json` (`npm i three`)
 
 **Interfaces:**
 - Consumes: `CHAPTERS`, `chapterProgress`, `stateAt` (Task 1); `grade` (Task 3).
 - Produces:
-  - `world.js`: `export function createWorld(canvas: HTMLCanvasElement, { narrow: boolean, reduced: boolean }) -> { update(state: State, pointer: {x:number,y:number}, dt: number): void, resize(w: number, h: number, dpr: number): void, dispose(): void }`. Throws if WebGL context can't be created.
-  - `Stage.jsx`: default export `Stage()`. After mount: `requestIdleCallback` (fallback `setTimeout`) → `import('./world.js')` → `createWorld`. On success adds `html.webgl`; on any failure leaves the CSS visuals and logs nothing uncaught. Measures chapter tops with a `ResizeObserver` on `document.body` + `resize`. One rAF loop: computes `stateAt(...chapterProgress(tops, scrollY, innerHeight))`, eases toward it, calls `world.update`. Stops on `visibilitychange` hidden; `dt` clamped to `≤ 0.05`. Pointer = normalised viewport coords from `pointermove` (mouse only for drag-to-spin; touch keeps scrolling).
+  - `Scene.jsx`: default export `Scene({ narrow: boolean, reduced: boolean })` rendering an R3F `<Canvas dpr={[1, narrow ? 1.5 : 2]} frameloop="always">`. Inside, a `Monogram` component uses `useFrame((_, dt) => ...)` to compute `stateAt(...chapterProgress(tops, scrollY, innerHeight))`, ease toward it (dt clamped to ≤ 0.05) and apply it. Chapter `tops` live in a ref refreshed by a `ResizeObserver` on `document.body`. Use `onCreated` to add `html.webgl`.
+  - `Stage.jsx`: default export `Stage()`. After mount and `requestIdleCallback` (fallback `setTimeout`), renders `React.lazy(() => import("./Scene.jsx"))` inside `<Suspense fallback={null}>` and an error boundary (class component) that renders nothing on error, so CSS visuals stay. Skips the Canvas entirely when `document.createElement("canvas").getContext("webgl2")` is null. Pointer = normalised viewport coords from a window `pointermove` listener stored in a ref (canvas is `pointer-events: none`; touch keeps scrolling). R3F already pauses rAF when the tab is hidden.
   - Canvas: `position: fixed; inset: 0; pointer-events: none; z-index` behind content (drag-spin areas in intro/contact are `.visual` elements that forward pointer events).
 - Monogram: extruded "LA" with bevel (`TextGeometry` + a bundled typeface JSON from `three/examples/fonts`, or `ExtrudeGeometry` from a path; builder's call), `MeshPhysicalMaterial` with clearcoat/iridescence, `RoomEnvironment` + PMREM for reflections. Intro: object turns toward the pointer, a key light follows it; drag rotates it.
 
-- [ ] **Step 1: Install** `npm i three` and implement `world.js` (intro + contact states only: `gloss`, `x/y/scale/rotY`) and `Stage.jsx`.
+- [ ] **Step 1: Implement** `Scene.jsx` (intro + contact states only: `gloss`, `x/y/scale/rotY`) and `Stage.jsx`. `three` and `@react-three/fiber` are already installed.
 - [ ] **Step 2: Run** `npm run lint && npm test && npm run build` → pass; build output shows `three` in a separate chunk, not in the entry chunk.
 - [ ] **Step 3: Browser check:** chapter text visible before the canvas appears; monogram follows cursor; scrolling moves it between intro and contact poses; 60fps-ish in the Performance panel at 1366px.
 - [ ] **Step 4: Review Focus #2** — in Playwright, `browser_run_code_unsafe` to stub `HTMLCanvasElement.prototype.getContext = () => null` before load: static visuals show, no uncaught errors in console, `html.webgl` absent.
@@ -176,7 +176,7 @@ Each chapter gets its own look (from the spec's table) plus a static CSS visual 
 All effects are weighted by the `State` keys so blends between neighbours are smooth.
 
 **Files:**
-- Modify: `src/scene/world.js`
+- Modify: `src/scene/Scene.jsx`
 
 **Interfaces:**
 - Consumes: `State` keys from Task 1, `grade` from Task 3.
@@ -189,7 +189,7 @@ All effects are weighted by the `State` keys so blends between neighbours are sm
   - `gloss`: the intro material.
 - `reduced`: no pointer tracking, no idle motion; the state still changes with scroll (still poses, eased).
 
-- [ ] **Step 1: Implement** each key in `world.js`, one at a time, checking it in the browser before the next.
+- [ ] **Step 1: Implement** each key in `Scene.jsx`, one at a time, checking it in the browser before the next.
 - [ ] **Step 2: Run** `npm run lint && npm test && npm run build` → pass.
 - [ ] **Step 3: Browser check** at 1366 and 390: scroll through all chapters; each form matches the spec's table; blends at chapter edges are smooth (no pops); sliders in chapter 2 change the 3D layers live.
 - [ ] **Step 4: Review Focus #4** — click nav `06 Contact` from the top: object ends in the contact pose within ~1s, no stuck halftone/viewport/wire remnants.
@@ -200,7 +200,7 @@ All effects are weighted by the `State` keys so blends between neighbours are sm
 ### Task 6: Polish, mobile tier and docs
 
 **Files:**
-- Modify: `src/scene/world.js`, `src/index.css`, `CLAUDE.md`
+- Modify: `src/scene/Scene.jsx`, `src/index.css`, `CLAUDE.md`
 
 - [ ] **Step 1: Mobile tier** — on `narrow` (≤ 720px or `pointer: coarse`): DPR ≤ 1.5, no post effects, object above text. Check at 390px that scroll stays smooth (Playwright trace, no long tasks > 50ms during scroll).
 - [ ] **Step 2: Copy pass** — run all new chapter copy through `humanizer`.
