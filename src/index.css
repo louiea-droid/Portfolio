@@ -177,6 +177,21 @@ html[data-chapter=graphic] .chapter-nav, html[data-chapter=ui] .chapter-nav { --
 .chapter-contact { align-items: start; }
 .chapter-contact .chapter-text { max-width: 40rem; gap: 32px; }
 .about-text { display: grid; gap: 14px; font-size: 1.125rem; }
+/* Cut-out portrait: clipped at the sides and bottom, free at the top, so the head breaks the frame. */
+.portrait-cutout {
+  position: relative; margin-top: 36px; aspect-ratio: 4 / 5; border-radius: 12px;
+  background:
+    radial-gradient(120% 85% at 50% 108%, rgb(139 156 255 / 0.95), transparent 72%),
+    radial-gradient(75% 60% at 12% 0%, rgb(242 184 128 / 0.55), transparent 72%),
+    #2b3354;
+  box-shadow: inset 0 0 0 1px var(--line);
+  clip-path: inset(-48px 0 0 0 round 12px);
+}
+.portrait-cutout img {
+  position: absolute; left: 50%; bottom: 0; translate: -50% 0;
+  width: 118%; max-width: none; height: auto;
+  filter: drop-shadow(0 12px 24px rgb(8 10 20 / 0.45));
+}
 .about-intro { display: grid; grid-template-columns: minmax(0, 200px) 1fr; gap: 28px; align-items: start; }
 .portrait {
   width: 100%; height: auto; aspect-ratio: 900 / 1075; object-fit: cover;
@@ -464,7 +479,7 @@ html.webgl .poster-art .ink { visibility: hidden; }
   .browser { order: 2; display: flex; flex-wrap: wrap; border-right: 0; border-top: 1px solid var(--line); }
   .contact-form, .case-inner, .timeline li { grid-template-columns: 1fr; }
   .about-intro { grid-template-columns: 1fr; }
-  .portrait { max-width: 280px; }
+  .portrait, .portrait-cutout { max-width: 280px; }
   .timeline .when { grid-row: auto; }
 }
 
