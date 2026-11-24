@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { profile, chapters, projects, process, stack, experience, about } from './content.js'
+import { profile, chapters, projects, process, stack, experience, about, quotes } from './content.js'
 import { CHAPTERS } from './scene/progress.js'
 import Stage from './scene/Stage.jsx'
 import { GlossVisual, PosterVisual, EditorVisual, ViewportVisual, CodeVisual, DeviceVisual } from './visuals.jsx'
@@ -71,7 +71,10 @@ export default function App() {
         </section>
 
         <Chapter c={graphic} visual={<PosterVisual />}>{cards('graphic')}</Chapter>
-        <Chapter c={image} visual={<EditorVisual />}>{cards('image')}</Chapter>
+        <Chapter c={image} visual={<EditorVisual />}>
+          {cards('image')}
+          {projects.filter((p) => p.chapter === 'image' && p.compare).slice(0, 1).map((p) => <Compare key={p.id} {...p.compare} />)}
+        </Chapter>
         <Chapter c={model} visual={<ViewportVisual />}>{cards('model')}</Chapter>
         <Chapter c={web} visual={<CodeVisual />}>
           <ul className="stack" aria-label="Tools I use">{stack.map((s) => <li key={s}>{s}</li>)}</ul>
@@ -86,6 +89,16 @@ export default function App() {
             <h2><span className="num">{contact.number}</span>{contact.title}</h2>
             <div className="about-text reveal">{about.text.map((t) => <p key={t}>{t}</p>)}</div>
             <dl className="facts">{about.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            {quotes.length > 0 && (
+              <ul className="quotes" aria-label="What people say">
+                {quotes.map((q) => (
+                  <li key={q.name}>
+                    <blockquote><p>{q.text}</p></blockquote>
+                    <p className="quote-by"><strong>{q.name}</strong>{q.role}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
             <ol className="timeline" aria-label="Experience">
               {experience.map((x) => (
                 <li key={x.title}><span className="when">{x.years}</span><strong>{x.title}</strong><span>{x.org}</span></li>
@@ -116,9 +129,26 @@ function Chapter({ c, children, visual }) {
 }
 
 function ChapterNav({ active }) {
+  const menu = useRef(null)
+  const current = chapters.find((c) => c.id === active && c.number)
+  // Phones: the current chapter is a button that opens the full list.
+  const closeOnPick = (e) => { if (e.target === e.currentTarget || e.target.closest('a')) menu.current.close() }
   return (
     <nav className="chapter-nav" aria-label="Chapters">
       <a href="#intro" className="nav-mark" aria-label={`${profile.name}, back to top`}>LA</a>
+      <button type="button" className="nav-menu" aria-haspopup="dialog" onClick={() => menu.current.showModal()}>
+        {current ? <><span className="num">{current.number}</span>{current.nav}</> : 'Chapters'}
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+      <dialog ref={menu} className="chapter-menu" aria-label="Chapters" onClick={closeOnPick}>
+        <ol>
+          {chapters.filter((c) => c.number).map((c) => (
+            <li key={c.id}><a href={`#${c.id}`} aria-current={active === c.id ? 'true' : undefined}><span className="num">{c.number}</span>{c.title}</a></li>
+          ))}
+          <li><a href="#get-in-touch">Contact</a></li>
+        </ol>
+        <form method="dialog"><button className="btn">Close</button></form>
+      </dialog>
       <ol>
         {chapters.filter((c) => c.number).map((c) => (
           <li key={c.id}>
@@ -200,7 +230,15 @@ function CaseDialog({ project, onChange, onClose }) {
             <div><dt>When</dt><dd>{project.year}</dd></div>
             <div><dt>Result</dt><dd>{project.outcome}</dd></div>
           </dl>
+          {project.links?.length > 0 && (
+            <p className="case-links">
+              {project.links.map((l) => (
+                <a key={l.url} className="btn" href={l.url} target="_blank" rel="noreferrer">{l.label}</a>
+              ))}
+            </p>
+          )}
         </div>
+        {project.compare && <Compare {...project.compare} />}
         {project.gallery && (
           <div className="gallery">
             {project.gallery.map((g) => <img key={g.src} src={g.src} alt={g.alt} loading="lazy" />)}
@@ -275,5 +313,21 @@ function Contact() {
       )}
       <span className="sr-only" aria-live="polite">{copied ? 'Email copied to clipboard' : ''}</span>
     </div>
+  )
+}
+
+// Before/after: the "before" image is clipped to the left of the divider. A native range input
+// sits on top, so it works with mouse, touch and keyboard.
+function Compare({ before, after, alt }) {
+  const [pos, setPos] = useState(50)
+  return (
+    <figure className="compare" style={{ '--pos': `${pos}%` }}>
+      <img src={after} alt={`${alt}, after editing`} loading="lazy" />
+      <img className="compare-before" src={before} alt={`${alt}, before editing`} loading="lazy" />
+      <span className="compare-tag" aria-hidden="true">Before</span>
+      <span className="compare-tag after" aria-hidden="true">After</span>
+      <input type="range" min="0" max="100" value={pos} onChange={(e) => setPos(Number(e.target.value))}
+        aria-label="Before and after" aria-valuetext={`${pos}% before`} />
+    </figure>
   )
 }

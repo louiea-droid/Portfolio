@@ -377,6 +377,53 @@ html.webgl .poster-art .ink { visibility: hidden; }
 .device-row { display: grid; gap: 2px; padding: 12px; border-radius: 12px; background: #eef0f8; font-size: 0.75rem; color: #555a7a; }
 .device-row b { color: #14163b; font-size: 0.875rem; }
 
+/* ---------- Before / after ---------- */
+
+.compare { position: relative; margin: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+.compare img { display: block; width: 100%; height: auto; }
+.compare-before {
+  position: absolute; inset: 0; height: 100%; object-fit: cover;
+  clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+}
+.compare::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px;
+  background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); pointer-events: none;
+}
+.compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.compare:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+.compare-tag {
+  position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 4px;
+  background: rgb(0 0 0 / 0.55); color: #fff; font-size: 0.75rem; pointer-events: none;
+}
+.compare-tag.after { left: auto; right: 10px; }
+.case .compare { grid-column: 1 / -1; margin: 0 8px 8px; }
+.case-links { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- Quotes ---------- */
+
+.quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+.quotes blockquote { margin: 0; font: 500 1.25rem/1.4 var(--display); }
+.quote-by { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.875rem; color: var(--muted); }
+.quote-by strong { color: var(--fg); font-weight: 600; }
+
+/* ---------- Phone chapter menu ---------- */
+
+.nav-menu { display: none; }
+.chapter-menu {
+  pointer-events: auto; width: min(360px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 14px;
+  background: #fff; color: #14163b;
+}
+.chapter-menu::backdrop { background: rgb(10 12 40 / 0.55); }
+.chapter-menu ol { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 2px; }
+.chapter-menu a { display: flex; gap: 12px; align-items: baseline; padding: 10px 8px; border-radius: 8px; text-decoration: none; font: 600 1.125rem var(--display); }
+.chapter-menu a:hover, .chapter-menu a[aria-current] { background: #eef0f8; }
+.chapter-menu .num { color: #555a7a; font-size: 0.8125rem; }
+.chapter-menu .btn { width: 100%; color: #14163b; border-color: #d6d9ea; }
+/* The menu lives inside .chapter-nav; undo the nav list styles. */
+.chapter-nav .chapter-menu ol { grid-auto-flow: row; justify-items: stretch; gap: 2px; }
+.chapter-nav .chapter-menu a { opacity: 1; padding: 10px 8px; }
+.chapter-nav .chapter-menu a::after { display: none; }
+
 /* ---------- Narrow screens: object on top, text panel below ---------- */
 
 @media (max-width: 720px) {
@@ -391,8 +438,12 @@ html.webgl .poster-art .ink { visibility: hidden; }
   .chapter-nav ol a { padding: 4px 0; }
   .chapter-nav ol { grid-auto-flow: column; gap: 14px; }
   .chapter-nav ol a::after { display: none; }
-  .chapter-nav ol a:not([aria-current]), .chapter-nav li:has(.nav-contact) { display: none; }
-  .chapter-nav ol a { min-height: 44px; }
+  .chapter-nav > ol { display: none; }
+  .nav-menu {
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px;
+    border: 0; background: none; color: inherit; font: 600 0.875rem var(--body); cursor: pointer;
+  }
+  .nav-menu svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   .chapter-image .visual, .chapter-model .visual, .chapter-web .visual { min-height: 32svh; }
   .viewport-body { grid-template-columns: 1fr; }
   .browser { order: 2; display: flex; flex-wrap: wrap; border-right: 0; border-top: 1px solid var(--line); }

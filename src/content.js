@@ -40,6 +40,8 @@ export const chapters = [
 ]
 
 // `chapter` places each project in the story. Optional media (files in /public, paths start with '/'):
+//   compare: { before: '/work/x-raw.jpg', after: '/work/x.jpg', alt: '...' }   before/after slider
+//   links: [{ label: 'Live site', url: 'https://...' }, { label: 'GitHub', url: 'https://github.com/...' }]
 //   image: '/work/x.jpg', alt: '...'   shown on the card and in the case study
 //   video: '/work/x.mp4'               case study plays it instead (turntable, walkthrough)
 //   gallery: [{ src: '/work/x-2.jpg', alt: '...' }]   extra images under the case study
@@ -140,6 +142,10 @@ export const experience = [
   { title: 'Event coordinator', org: 'Ever After Events', years: '2019 to now' },
   { title: 'BS Computer Engineering', org: 'Western Mindanao State University', years: '2020 to 2025' },
 ]
+
+// Short quotes from people you've worked with. Real ones only; the section stays hidden while empty.
+// e.g. { text: '...', name: 'Pastor ...', role: 'Tugbungan Alliance Church' }
+export const quotes = []
 
 export const about = {
   text: [

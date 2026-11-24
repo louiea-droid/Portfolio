@@ -344,6 +344,7 @@ function Monogram({ input, narrow, reduced }) {
     const mx = p.x * follow, my = p.y * follow
     const shifts = [[-0.16 - mx * 0.08, 0.12 - my * 0.08], [0.14 + mx * 0.1, -0.1 + my * 0.08], [0, 0]]
     inkMeshes.current.forEach((m, i) => {
+      if (!m) return
       m.material.uniforms.uOpacity.value = vis(m, s.halftone * (i === 1 ? 0.9 : 1))
       m.position.set(shifts[i][0] * s.halftone, shifts[i][1] * s.halftone, i * 0.01)
     })
@@ -351,6 +352,7 @@ function Monogram({ input, narrow, reduced }) {
     // Photo: layers pulled apart in depth, graded by the sliders.
     const spread = s.layers * (0.35 + grade.blend * 0.9)
     layerMeshes.current.forEach((m, i) => {
+      if (!m) return
       const u = m.material.uniforms
       u.uOpacity.value = vis(m, s.layers * 0.62)
       u.uHue.value = (grade.hue * Math.PI) / 180
@@ -434,12 +436,12 @@ function Monogram({ input, narrow, reduced }) {
             <pointsMaterial map={glyphs} color="#5be0c4" size={0.28} transparent depthWrite={false} />
           </points>
           {inks.map((sh, i) => (
-            <mesh key={i} geometry={geometry} renderOrder={10 + i} ref={(m) => { inkMeshes.current[i] = m }}>
+            <mesh key={i} geometry={geometry} renderOrder={10 + i} ref={(m) => { if (m) inkMeshes.current[i] = m }}>
               <shaderMaterial args={[sh]} transparent depthTest={false} depthWrite={false} />
             </mesh>
           ))}
           {layers.map((sh, i) => (
-            <mesh key={i} geometry={geometry} renderOrder={20 + i} ref={(m) => { layerMeshes.current[i] = m }}>
+            <mesh key={i} geometry={geometry} renderOrder={20 + i} ref={(m) => { if (m) layerMeshes.current[i] = m }}>
               <shaderMaterial args={[sh]} transparent depthWrite={false} />
             </mesh>
           ))}
@@ -500,6 +502,7 @@ function Device({ pose, onReady }) {
     let easing = false
     parts.forEach((part, i) => {
       const g = groups.current[i]
+      if (!g) return
       g.position.copy(part.dir).multiplyScalar(p.explode * 0.4)
       // Hidden parts fade out; the hovered part takes the selection colour.
       const target = assembly.hidden[part.name] ? 0 : 1
@@ -518,10 +521,10 @@ function Device({ pose, onReady }) {
 
   return (
     <group ref={root} scale={1.75}>
-      <gridHelper ref={floor} args={[3.2, 16, '#f29b38', '#6a6a6a']} position={[0, -0.24, 0]}
+      <gridHelper ref={floor} args={[2.4, 12, '#f29b38', '#6a6a6a']} position={[0, -0.24, 0]}
         material-transparent material-depthWrite={false} />
       {parts.map((part, i) => (
-        <group key={part.name} ref={(g) => { groups.current[i] = g }}>
+        <group key={part.name} ref={(g) => { if (g) groups.current[i] = g }}>
           {part.meshes.map((m, j) => (
             <group key={j} matrix={m.matrix} matrixAutoUpdate={false}>
               <mesh geometry={m.geometry} material={part.material} />

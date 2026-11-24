@@ -25,6 +25,7 @@ npm run lint     # ESLint (flat config, react-hooks v7 rules)
 npm run preview  # serve the built dist/
 npm test         # assert checks: contact validation + scroll/scene math (scripts/check-*.mjs)
 npx vercel dev   # run the site plus the /api function locally (needs Vercel CLI login)
+node scripts/convert-step.mjs "<folder of .step parts>" public/models/flosr.glb   # rebuild the 3D model from Fusion 360 STEP files
 ```
 
 There's no UI test suite. Verify with `npm run lint`, `npm test`, `npm run build`, and a browser check. `npm run dev` has no `/api`, so the contact form shows its fallback error there; that's expected.
@@ -33,7 +34,8 @@ There's no UI test suite. Verify with `npm run lint`, `npm test`, `npm run build
 
 The page is a seven-chapter scroll story. One 3D "LA" monogram, on a fixed canvas behind the content, changes form per chapter: glossy intro → risograph print (graphic design) → graded translucent layers (photo and video) → Blender-style viewport with a keyframe scrubber (3D) → wireframe next to the code that builds it (web) → device screen (UI/UX) → glossy again (about + contact). Each chapter borrows the look of the tool it's about.
 
-- `src/content.js`: **all site copy and data** (profile, `chapters`, projects, process, stack, experience, about). Content edits go here, not in JSX. Each project's `chapter` field places it in the story; optional `image`/`video`/`gallery` fields add media.
+- `src/content.js`: **all site copy and data** (profile, `chapters`, projects, `model3d`, process, stack, experience, `quotes`, about). Content edits go here, not in JSX. Each project's `chapter` field places it in the story. Optional project fields: `image`/`alt`/`video`/`gallery` (media), `compare: { before, after, alt }` (before/after slider; the first one in the photo chapter also shows inline), `links: [{ label, url }]` (buttons in the case study). `quotes` stays hidden while empty.
+- **The 3D chapter model** (`model3d`): FLOSR, the owner's Fusion 360 device. `scripts/convert-step.mjs` (dev-only: occt-import-js + glTF-Transform) turns one-STEP-file-per-part into a quantized `public/models/flosr.glb` with one node per part, centred, 1 mm = 0.01 units. `model3d.parts[].node` must match the STEP file names. `Device` in Scene.jsx shows it Fusion-style (shaded + edges); the browser panel hover/eye buttons write `assembly` in controls.js; the timeline explodes the parts. The clay LA is the stand-in until it loads.
 - `src/App.jsx`: page shell: chapter sections, `ChapterNav`, project cards, `CaseDialog`, `Contact`.
 - `src/visuals.jsx`: each chapter's visual. `.static` parts are the CSS fallback art (shown without WebGL or before the 3D loads, hidden by `html.webgl`); controls (grade sliders, clip strip, keyframe timeline, code panel) always show. `Mark` draws the LA from the same outlines the 3D uses.
 - `src/scene/progress.js`: pure math, no DOM. `CHAPTERS` (section ids in order), `STATES` (one pose per chapter: effect weights `gloss halftone layers viewport wire device` + `x y scale rotY`), `chapterProgress()` and `stateAt()`. Tested by `scripts/check-progress.mjs`.
@@ -52,7 +54,8 @@ The page is a seven-chapter scroll story. One 3D "LA" monogram, on a fixed canva
 - **Render on demand:** the canvas renders only after scroll/pointer/input/resize events and while a pose is still easing or something idles (float, turntable, glyphs). New moving parts must keep calling `invalidate()`.
 - **Narrow screens** (≤720px or coarse pointer): object centred above the text, DPR ≤ 1.5, no antialias, 2 photo layers, no glyphs. Chapter text gets an opaque background so it reads over the object.
 - **Deep links:** `#work/<project id>` opens that case study. `App` keeps the hash in sync with `history.replaceState` and listens to `hashchange`.
-- **Chapter tracking:** one IntersectionObserver in `App` sets the active chapter for `ChapterNav` (`mix-blend-mode: difference`, so it reads on every palette).
+- **Chapter tracking:** one IntersectionObserver in `App` sets the active chapter for `ChapterNav` and `html[data-chapter]` (which themes the nav). On phones the nav is a button that opens the full chapter list in a `<dialog>`.
+- **Anchors:** a chapter can mark its art slot with `[data-anchor]`; the scene then measures x and y from it (the 3D chapter does, for the viewport art).
 - **Scroll reveal:** add class `reveal`; the observer in `App` adds `.in`. The code panel's typing effect (`.type`) runs off the same class.
 - **Reduced motion:** CSS shortens all animations; the scene drops cursor tracking, float, turntable and glyph drift but still changes pose with scroll.
 - Scrolling stays native: no scroll hijacking or smooth-scroll library.
@@ -63,6 +66,7 @@ The page is a seven-chapter scroll story. One 3D "LA" monogram, on a fixed canva
 
 ## Open content gaps
 
+- FLOSR copy (what it does, "redesigned after testing") was inferred from the Fusion component names and folder name; the owner should confirm it.
 - Projects have no images yet. Real work (posters, photos, renders, site screenshots) via `image`/`alt`/`gallery` in `content.js` is the top priority; the 3D and graphics projects are placeholders until then.
 - The newest experience entry is labelled "Independent"; the owner should confirm the label.
 - `profile.links` is empty (LinkedIn, résumé PDF in `/public`).
