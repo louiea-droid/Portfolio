@@ -93,7 +93,7 @@ export function EditorVisual() {
           <label key={s.key} className="slider">
             <span>{s.label}</span>
             <output>{s.key === 'hue' ? `${values[s.key]}°` : Number(values[s.key]).toFixed(2)}</output>
-            <input type="range" min={s.min} max={s.max} step={s.step} value={values[s.key]}
+            <input type="range" aria-label={s.label} min={s.min} max={s.max} step={s.step} value={values[s.key]}
               onChange={(e) => set(s.key, Number(e.target.value))} />
           </label>
         ))}
@@ -101,7 +101,7 @@ export function EditorVisual() {
           <span>Timeline</span>
           <output>{`00:${String(Math.round(playhead / 4)).padStart(2, '0')}`}</output>
           <input type="range" min="0" max="100" value={playhead} onChange={(e) => setPlayhead(Number(e.target.value))}
-            aria-label="Video playhead" />
+            aria-hidden="true" tabIndex={-1} />
         </label>
       </div>
     </div>
@@ -147,7 +147,7 @@ export function ViewportVisual() {
         <span className="keys-track" aria-hidden="true">
           {KEYS.map((k) => <i key={k} style={{ left: `${k * 100}%` }} />)}
         </span>
-        <input type="range" min="0" max="1" step="0.005" value={frame}
+        <input type="range" min="0" max="1" step="0.005" value={frame} aria-valuetext={`Frame ${Math.round(frame * 120)} of 120`}
           onChange={(e) => scrub(Number(e.target.value))} onBlur={release} />
         <output aria-hidden="true">{Math.round(frame * 120)}</output>
       </label>

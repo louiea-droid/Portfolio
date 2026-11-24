@@ -12,7 +12,11 @@ class Boundary extends Component {
 }
 
 function hasWebGL() {
-  try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false }
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext() // release the probe context
+    return !!gl
+  } catch { return false }
 }
 
 const DRAG_AREAS = '.chapter-intro .visual, .chapter-contact .visual'
@@ -37,7 +41,8 @@ export default function Stage() {
       st.x = (e.clientX / innerWidth) * 2 - 1
       st.y = -((e.clientY / innerHeight) * 2 - 1)
       st.active = true
-      if (drag) { st.spin += (e.clientX - drag) * 0.004; drag = e.clientX }
+      if (drag !== null && e.buttons === 0) up() // released outside the window
+      if (drag !== null) { st.spin += (e.clientX - drag) * 0.004; drag = e.clientX }
     }
     const down = (e) => {
       if (e.pointerType !== 'mouse' || !e.target.closest(DRAG_AREAS)) return
@@ -48,10 +53,14 @@ export default function Stage() {
     addEventListener('pointermove', move, { passive: true })
     addEventListener('pointerdown', down)
     addEventListener('pointerup', up)
+    addEventListener('pointercancel', up)
+    addEventListener('blur', up)
     return () => {
       removeEventListener('pointermove', move)
       removeEventListener('pointerdown', down)
       removeEventListener('pointerup', up)
+      removeEventListener('pointercancel', up)
+      removeEventListener('blur', up)
     }
   }, [])
 

@@ -38,7 +38,7 @@ export default function App() {
   // Keep the URL in sync so a single case study can be shared.
   useEffect(() => {
     if (open) history.replaceState(null, '', `#work/${open.id}`)
-    else if (location.hash.startsWith('#work/')) history.replaceState(null, '', location.pathname)
+    else if (location.hash.startsWith('#work/')) history.replaceState(null, '', location.pathname + location.search)
   }, [open])
 
   useEffect(() => {

@@ -34,7 +34,7 @@ export const chapters = [
   },
   {
     id: 'ui', number: '05', nav: 'UI and UX', title: 'UI and UX design',
-    lede: 'I plan screens around what people are trying to get done, then build them and test them in a real browser.',
+    lede: 'I plan screens around what people are trying to get done, then design and build them myself.',
   },
   { id: 'contact', number: '06', nav: 'About', title: 'About me' },
 ]
@@ -98,7 +98,7 @@ export const projects = [
 // A real sequence, shown in the web chapter.
 export const process = [
   { title: 'Understand', text: 'Find out who the site or app is for and what they need to get done.' },
-  { title: 'Design', text: 'Sketch the screens, then design them properly and check them with real people.' },
+  { title: 'Design', text: 'Sketch the screens first, then design them properly before writing any code.' },
   { title: 'Build and ship', text: 'Build it in React or plain JavaScript, connect the data, and keep improving it after launch.' },
 ]
 
@@ -117,7 +117,7 @@ export const experience = [
 export const about = {
   text: [
     "I'm a computer engineer from Zamboanga City. I finished my degree at Western Mindanao State University in 2025.",
-    "For the past 11 months I've been building websites and web apps, and modelling and animating in 3D. Before that, and still alongside it, I've designed posters, edited photos and video, and run events.",
+    "Since January 2026 I've been building websites and web apps, and modelling and animating in 3D. Before that, and still alongside it, I've designed posters, edited photos and video, and run events.",
     'That mix is why I care about how something looks and how it works in equal measure.',
   ],
   facts: [

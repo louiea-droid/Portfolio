@@ -25,7 +25,13 @@ export default function Scene({ input }) {
       frameloop="demand"
       camera={{ position: [0, 0, 9], fov: 35 }}
       gl={{ antialias: !narrow, alpha: true, powerPreference: 'high-performance' }}
-      onCreated={() => document.documentElement.classList.add('webgl')}
+      onCreated={({ gl }) => {
+        // If the GPU drops the context, fall back to the CSS art until it comes back.
+        const root = document.documentElement.classList
+        root.add('webgl')
+        gl.domElement.addEventListener('webglcontextlost', () => root.remove('webgl'))
+        gl.domElement.addEventListener('webglcontextrestored', () => root.add('webgl'))
+      }}
     >
       <Environment />
       <Monogram input={input} narrow={narrow} reduced={reduced} />
@@ -179,6 +185,7 @@ function useScreenTexture(narrow) {
       ctx.fillText(line.trim(), x, y)
       return y + lh
     }
+    const draw = () => {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h)
     ctx.fillStyle = '#2b2fd9'; ctx.fillRect(0, 0, w, 64)
     ctx.fillStyle = '#ffffff'; ctx.font = `600 20px ${body}`; ctx.fillText('Case studies', narrow ? 96 : 120, 40)
@@ -193,9 +200,13 @@ function useScreenTexture(narrow) {
       ctx.fillStyle = '#ffffff'; ctx.font = `600 18px ${body}`; ctx.fillText('Open case study', 52, y + 28)
       y += 84
     }
+    }
+    draw()
     const t = new CanvasTexture(c)
     t.colorSpace = SRGBColorSpace
     t.anisotropy = 4
+    // Web fonts may land after the scene; redraw once they have (the next scroll renders it).
+    document.fonts?.ready.then(() => { draw(); t.needsUpdate = true })
     return t
   }, [narrow])
 }
@@ -224,6 +235,12 @@ function Monogram({ input, narrow, reduced }) {
   const glyphs = useGlyphTexture()
   const screen = useScreenTexture(narrow)
   const slab = useSlab(narrow)
+
+  // Free GPU memory when the scene unmounts (R3F doesn't dispose objects passed as props).
+  useEffect(() => () => { geometry.dispose(); edges.dispose(); detail.dispose() }, [geometry, edges, detail])
+  useEffect(() => () => glyphs.dispose(), [glyphs])
+  useEffect(() => () => screen.dispose(), [screen])
+  useEffect(() => () => slab.geometry.dispose(), [slab])
   const { tops, states } = useChapters()
 
   const layerCount = narrow ? 2 : 4
@@ -292,7 +309,7 @@ function Monogram({ input, narrow, reduced }) {
     // UI chapter: the monogram becomes the app icon in the screen's header bar.
     inner.current.position.set(-s.device * slab.w * 0.4, float + s.device * slab.h * 0.405, s.device * 0.3)
 
-    light.current.position.set(p.x * 6, p.y * 4 + 3, 6)
+    light.current.position.set(p.x * 6 * follow, p.y * 4 * follow + 3, 6)
 
     // Fades: the glossy solid gives way to each chapter's form.
     const vis = (obj, o) => { obj.visible = o > 0.004; return o }
@@ -304,7 +321,8 @@ function Monogram({ input, narrow, reduced }) {
     grid.current.material.opacity = vis(grid.current, s.viewport * 0.5)
 
     // Graphic: misregistered print inks; the pointer shifts them.
-    const shifts = [[-0.16 - p.x * 0.08, 0.12 - p.y * 0.08], [0.14 + p.x * 0.1, -0.1 + p.y * 0.08], [0, 0]]
+    const mx = p.x * follow, my = p.y * follow
+    const shifts = [[-0.16 - mx * 0.08, 0.12 - my * 0.08], [0.14 + mx * 0.1, -0.1 + my * 0.08], [0, 0]]
     inkMeshes.current.forEach((m, i) => {
       m.material.uniforms.uOpacity.value = vis(m, s.halftone * (i === 1 ? 0.9 : 1))
       m.position.set(shifts[i][0] * s.halftone, shifts[i][1] * s.halftone, i * 0.01)

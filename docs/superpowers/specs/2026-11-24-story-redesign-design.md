@@ -28,7 +28,7 @@ The current site (a design-tool canvas: dot grid, selection boxes, inspector, fl
 ## Constraints
 
 - React 19 + Vite, plain CSS, deployed on Vercel. Single page.
-- **Three.js is the one allowed new runtime dependency** (owner request, overriding the old "dependency-free" rule). No other 3D/animation libs (no R3F, GSAP, Lenis). `three/examples/jsm` addons are fine (it's the same package).
+- **`three` and `@react-three/fiber` are the allowed runtime dependencies** (owner installed both, overriding the old "dependency-free" rule). No other 3D/animation libs (no drei, GSAP, Lenis). `three/examples/jsm` addons are fine.
 - Three.js loads with a dynamic `import()` after first paint, so the page text renders immediately.
 - Respect `prefers-reduced-motion`, keyboard use and screen readers.
 - Keep existing behaviours that still make sense: `#work/<id>` deep links open a case study; the contact form with honeypot and fallback; Vercel analytics.
