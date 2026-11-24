@@ -164,14 +164,14 @@ a.holes.push(new Path(A_HOLE.map(v)))
 
 const geometry = new ExtrudeGeometry(
   [shape(L), a],
-  { depth: 0.5, bevelEnabled: true,
+  { depth: 0.8, bevelEnabled: true,
     bevelSize: 0.06, bevelThickness: 0.08 },
 )
 geometry.center()
 
 <mesh geometry={geometry}>
   <meshPhysicalMaterial clearcoat={1}
-    iridescence={1} roughness={0.15} />
+    iridescence={1} metalness={1} />
 </mesh>`
 
 export function CodeVisual() {

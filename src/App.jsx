@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { profile, chapters, projects, process, stack, experience, about } from './content.js'
 import { CHAPTERS } from './scene/progress.js'
+import Stage from './scene/Stage.jsx'
 import { GlossVisual, PosterVisual, EditorVisual, ViewportVisual, CodeVisual, DeviceVisual } from './visuals.jsx'
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -50,6 +51,7 @@ export default function App() {
     <>
       <a className="skip" href="#graphic">Skip to the work</a>
       <ChapterNav active={active} />
+      <Stage />
       <main>
         <section id="intro" className="chapter chapter-intro">
           <div className="chapter-text">

@@ -379,3 +379,7 @@ html.webgl .static { visibility: hidden; }
   .type span { clip-path: none; animation: none; }
   .gloss svg, .turn { animation: none; }
 }
+
+/* 3D stage hooks */
+.chapter-intro .visual, .chapter-contact .visual { cursor: grab; }
+html.dragging, html.dragging * { cursor: grabbing !important; user-select: none; }
