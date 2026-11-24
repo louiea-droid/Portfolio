@@ -40,3 +40,19 @@ export function stateAt(index, t, states = STATES) {
   const k = smoothstep(0.6, 1, t)
   return k === 0 ? states[index] : k === 1 ? states[index + 1] : mixState(states[index], states[index + 1], k)
 }
+
+const EPS = 0.004 // below this an effect weight is treated as off (matches the scene's visibility cut-off)
+
+// Does the pose keep moving on its own (float, turntable, glyph drift)? Eased weights decay
+// toward 0 without ever reaching it, so compare against a threshold, never against 0.
+export const idles = (s, reduced) => !reduced && (s.gloss > EPS || s.viewport > EPS || s.wire > EPS)
+
+// Has the eased pose caught up with its target?
+export function settled(target, s, eps = 0.0005) {
+  for (const k in target) if (Math.abs(target[k] - s[k]) > eps) return false
+  return true
+}
+
+// Object position in world units. Stacked layout (CSS stacks at <= 720px): centred above the text.
+export const place = (s, { width, height }, stacked) =>
+  stacked ? [0, height * 0.18] : [(s.x * width) / 2, s.y * height * 0.25]

@@ -6,7 +6,7 @@ import {
   CanvasTexture, Color, EdgesGeometry, ExtrudeGeometry, Path, PMREMGenerator, Shape, SRGBColorSpace, Vector2,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { CHAPTERS, chapterProgress, mixState, stateAt, STATES } from './progress.js'
+import { CHAPTERS, chapterProgress, idles, mixState, place, settled, stateAt, STATES } from './progress.js'
 import { L, A, A_HOLE } from './monogram.js'
 import { grade, timeline } from './controls.js'
 import { projects } from '../content.js'
@@ -33,17 +33,22 @@ export default function Scene({ input }) {
   )
 }
 
-// Soft studio reflections for the glossy material.
+// Soft studio reflections for the glossy material. Created and disposed in the same
+// effect so StrictMode's mount/unmount/mount in dev can't leave a disposed texture bound.
 function Environment() {
-  const gl = useThree((s) => s.gl)
-  const env = useMemo(() => {
+  const get = useThree((s) => s.get)
+  useEffect(() => {
+    const { gl, scene, invalidate } = get()
     const pmrem = new PMREMGenerator(gl)
-    const texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    const room = new RoomEnvironment()
+    const texture = pmrem.fromScene(room, 0.04).texture
     pmrem.dispose()
-    return texture
-  }, [gl])
-  useEffect(() => () => env.dispose(), [env])
-  return <primitive object={env} attach="environment" />
+    room.dispose()
+    scene.environment = texture
+    invalidate()
+    return () => { scene.environment = null; texture.dispose() }
+  }, [get])
+  return null
 }
 
 function useGeometry() {
@@ -253,9 +258,12 @@ function Monogram({ input, narrow, reduced }) {
     const s = (cur.current = mixState(cur.current, target, k))
 
     // Placement: beside the text on wide screens, above it on narrow ones.
-    const { width, height } = state.viewport
-    const unit = narrow ? Math.min(0.5, width / 5.6) : Math.min(0.68, width / 14)
-    outer.current.position.set(narrow ? 0 : (s.x * width) / 2, narrow ? height * 0.18 : s.y * height * 0.25, 0)
+    const { width } = state.viewport
+    // Placement follows the CSS layout (stacked at <= 720px); pointer type only sets the cost tier.
+    const stacked = state.size.width <= 720
+    const unit = stacked ? Math.min(0.5, width / 5.6) : Math.min(0.68, width / 14)
+    const [px, py] = place(s, state.viewport, stacked)
+    outer.current.position.set(px, py, 0)
     outer.current.scale.setScalar(s.scale * unit)
 
     // Pointer, drag spin, idle motion.
@@ -331,10 +339,9 @@ function Monogram({ input, narrow, reduced }) {
     deviceScreen.current.material.opacity = s.device
 
     // Keep rendering while easing or while something idles.
-    let moving = false
-    for (const key in target) if (Math.abs(target[key] - s[key]) > 0.0005) { moving = true; break }
-    const idle = float !== 0 || (!reduced && (s.viewport > 0.004 || points.current.visible)) || Math.abs(l.spin) > 0.001
-    if (moving || idle || Math.abs(p.x * 0.45 * follow - l.x) > 0.001) state.invalidate()
+    const aiming = Math.abs(p.x * 0.45 * follow - l.x) > 0.001 || Math.abs(-p.y * 0.3 * follow - l.y) > 0.001
+    const scrubbing = scrub !== null && Math.abs(scrub - l.frame) > 0.001
+    if (!settled(target, s) || idles(s, reduced) || aiming || scrubbing || Math.abs(l.spin) > 0.001) state.invalidate()
   })
 
   return (
