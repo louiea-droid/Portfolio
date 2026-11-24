@@ -1,15 +1,16 @@
 // The 3D stage: one LA monogram that follows native scroll through the chapters.
 // Every chapter form is weighted by a State key (see progress.js), so neighbours blend smoothly.
-import { useEffect, useMemo, useRef } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import {
-  CanvasTexture, Color, EdgesGeometry, ExtrudeGeometry, Path, PMREMGenerator, Shape, SRGBColorSpace, Vector2,
+  Box3, CanvasTexture, Color, EdgesGeometry, LineBasicMaterial, MeshStandardMaterial, Vector3, ExtrudeGeometry, Path, PMREMGenerator, Shape, SRGBColorSpace, Vector2,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { CHAPTERS, chapterProgress, idles, mixState, place, settled, stateAt, STATES } from './progress.js'
 import { L, A, A_HOLE } from './monogram.js'
-import { grade, timeline } from './controls.js'
-import { projects } from '../content.js'
+import { assembly, grade, timeline } from './controls.js'
+import { model3d, projects } from '../content.js'
 
 const media = (q) => matchMedia(q).matches
 const TAU = Math.PI * 2
@@ -82,8 +83,18 @@ function useChapters() {
     const measure = () => {
       tops.current = CHAPTERS.map((id) => document.getElementById(id)?.offsetTop ?? 0)
       states.current = STATES.map((st, i) => {
-        const r = document.querySelector(`#${CHAPTERS[i]} .visual`)?.getBoundingClientRect()
-        return r ? { ...st, x: ((r.left + r.width / 2) / innerWidth) * 2 - 1 } : st
+        const section = document.getElementById(CHAPTERS[i])
+        // A chapter can mark a precise slot with [data-anchor]; then y is measured too
+        // (offset from the section centre, i.e. where it sits when the section is centred).
+        const anchor = section?.querySelector('[data-anchor]')
+        const r = (anchor ?? section?.querySelector('.visual'))?.getBoundingClientRect()
+        if (!r) return st
+        const out = { ...st, x: ((r.left + r.width / 2) / innerWidth) * 2 - 1 }
+        if (anchor) {
+          const sr = section.getBoundingClientRect()
+          out.y = (-((r.top + r.height / 2) - (sr.top + sr.height / 2)) / innerHeight) * 4
+        }
+        return out
       })
       invalidate()
     }
@@ -94,7 +105,9 @@ function useChapters() {
     addEventListener('scroll', wake, { passive: true })
     addEventListener('pointermove', wake, { passive: true })
     addEventListener('input', wake)
+    for (const type of ['click', 'focusin', 'focusout']) addEventListener(type, wake)
     return () => {
+      for (const type of ['click', 'focusin', 'focusout']) removeEventListener(type, wake)
       ro.disconnect()
       removeEventListener('scroll', wake)
       removeEventListener('pointermove', wake)
@@ -262,7 +275,11 @@ function Monogram({ input, narrow, reduced }) {
   const grid = useRef(), device = useRef(), deviceScreen = useRef()
 
   const cur = useRef({ ...STATES[0] })
-  const look = useRef({ x: 0, y: 0, spin: 0, used: 0, turn: 0, frame: 0 })
+  const look = useRef({ x: 0, y: 0, spin: 0, used: 0, turn: 0, explode: 0 })
+  // Read by <Device> each frame; written only here.
+  const pose = useRef({ viewport: 0, rotY: 0, tilt: 0, explode: 0 })
+  const deviceReady = useRef(false)
+  const onDeviceReady = useCallback(() => { deviceReady.current = true }, [])
   const clock = useRef(0)
 
   useFrame((state, delta) => {
@@ -296,16 +313,16 @@ function Monogram({ input, narrow, reduced }) {
     else l.turn = 0
     const float = reduced ? 0 : Math.sin(time * 0.9) * 0.06 * s.gloss
 
-    // 3D chapter: scrubbing the timeline overrides the turntable with keyframes.
-    const scrub = timeline.frame
-    if (scrub !== null) l.frame += (scrub - l.frame) * Math.min(1, k * 2)
-    const keyed = scrub === null ? 0 : s.viewport
-    const rotY = s.rotY + l.x + l.spin + l.turn * s.viewport * (1 - keyed) + l.frame * TAU * keyed
+    // 3D chapter: the timeline explodes the assembly (eased); the turntable keeps going.
+    const scrub = timeline.frame ?? 0
+    l.explode += (scrub - l.explode) * Math.min(1, k * 2)
+    const rotY = s.rotY + l.x + l.spin + l.turn * s.viewport
+    pose.current = { viewport: s.viewport, rotY: l.x + l.spin + l.turn, tilt: l.y, explode: l.explode * s.viewport }
     const flat = 1 - s.halftone
 
     inner.current.rotation.set((0.12 + l.y) * flat, rotY * flat, -0.04 * flat)
     inner.current.scale.set(1, 1, 1 - 0.92 * s.halftone)
-    inner.current.scale.multiplyScalar((1 - 0.92 * s.device) * (1 + (0.3 * l.frame - 0.15) * keyed))
+    inner.current.scale.multiplyScalar(1 - 0.92 * s.device)
     // UI chapter: the monogram becomes the app icon in the screen's header bar.
     inner.current.position.set(-s.device * slab.w * 0.4, float + s.device * slab.h * 0.405, s.device * 0.3)
 
@@ -316,9 +333,12 @@ function Monogram({ input, narrow, reduced }) {
     const solidOp = 1 - Math.max(s.halftone, s.layers, s.viewport, s.wire)
     solid.current.material.opacity = vis(solid.current, solidOp)
     solid.current.material.transparent = solidOp < 0.999
-    clay.current.material.opacity = vis(clay.current, s.viewport)
-    outline.current.material.opacity = vis(outline.current, s.viewport)
-    grid.current.material.opacity = vis(grid.current, s.viewport * 0.5)
+    // 3D chapter: the clay monogram is only a stand-in until the real model has loaded.
+    const clayOp = deviceReady.current ? 0 : s.viewport
+    clay.current.material.opacity = vis(clay.current, clayOp)
+    outline.current.material.opacity = vis(outline.current, clayOp)
+    // Once the model is in, it brings its own floor grid (tilted with it).
+    grid.current.material.opacity = vis(grid.current, deviceReady.current ? 0 : s.viewport * 0.5)
 
     // Graphic: misregistered print inks; the pointer shifts them.
     const mx = p.x * follow, my = p.y * follow
@@ -358,7 +378,7 @@ function Monogram({ input, narrow, reduced }) {
 
     // Keep rendering while easing or while something idles.
     const aiming = Math.abs(p.x * 0.45 * follow - l.x) > 0.001 || Math.abs(-p.y * 0.3 * follow - l.y) > 0.001
-    const scrubbing = scrub !== null && Math.abs(scrub - l.frame) > 0.001
+    const scrubbing = Math.abs(scrub - l.explode) > 0.001
     if (!settled(target, s) || idles(s, reduced) || aiming || scrubbing || Math.abs(l.spin) > 0.001) state.invalidate()
   })
 
@@ -372,6 +392,10 @@ function Monogram({ input, narrow, reduced }) {
       <group ref={outer}>
         <gridHelper ref={grid} args={[2.8, 8, '#f29b38', '#5a5a5a']} position={[0, -1.25, 0]}
           material-transparent material-depthWrite={false} />
+
+        <Suspense fallback={null}>
+          <Device pose={pose} onReady={onDeviceReady} />
+        </Suspense>
 
         <group ref={device}>
           <mesh geometry={slab.geometry}>
@@ -422,5 +446,90 @@ function Monogram({ input, narrow, reduced }) {
         </group>
       </group>
     </>
+  )
+}
+
+/* ---------- The 3D chapter's real model (FLOSR, from Fusion 360) ---------- */
+
+const SELECT = new Color('#0696d7') // Fusion's selection blue
+// GLTFLoader sanitizes node names (spaces -> underscores); match the content.js names loosely.
+const sameName = (a, b) => a.replace(/[s_]+/g, ' ').trim().toLowerCase() === b.replace(/[s_]+/g, ' ').trim().toLowerCase()
+const EDGE = new Color('#1d1d1f')
+
+function Device({ pose, onReady }) {
+  const gltf = useLoader(GLTFLoader, model3d.file)
+  const invalidate = useThree((s) => s.invalidate)
+
+  // One entry per part (top-level node). Quantized meshes carry their dequantizing transform in
+  // the node, so each mesh keeps its world matrix. Explode direction: assembly centre -> part centre.
+  const parts = useMemo(() => {
+    const root = gltf.scene
+    root.updateMatrixWorld(true)
+    return root.children.map((node) => {
+      const meshes = []
+      node.traverse((o) => {
+        if (o.isMesh) meshes.push({ geometry: o.geometry, edges: new EdgesGeometry(o.geometry, 25), matrix: o.matrixWorld.clone() })
+      })
+      const centre = new Box3().setFromObject(node).getCenter(new Vector3())
+      const body = /body/i.test(node.name)
+      return {
+        name: model3d.parts.find((p) => sameName(p.node, node.name))?.node ?? node.name,
+        meshes,
+        dir: body ? new Vector3() : centre.clone().setX(centre.x * 0.3).normalize(),
+        base: new Color(body ? '#bdbaae' : '#b3ae9d'),
+        material: new MeshStandardMaterial({ roughness: 0.7, metalness: 0, envMapIntensity: 0.45, transparent: true }),
+        line: new LineBasicMaterial({ color: EDGE, transparent: true }),
+        fade: { value: 1 },
+      }
+    })
+  }, [gltf])
+
+  useEffect(() => () => parts.forEach((p) => {
+    p.material.dispose(); p.line.dispose(); p.meshes.forEach((m) => m.edges.dispose())
+  }), [parts])
+  useEffect(() => { onReady(); invalidate() }, [onReady, invalidate])
+
+  const root = useRef(), floor = useRef(), groups = useRef([])
+
+  useFrame((state, delta) => {
+    const p = pose.current
+    root.current.visible = p.viewport > 0.004
+    if (!root.current.visible) return
+    root.current.rotation.set(0.38 + p.tilt * 0.5, -0.9 + p.rotY, 0)
+    floor.current.material.opacity = 0.45 * p.viewport
+    let easing = false
+    parts.forEach((part, i) => {
+      const g = groups.current[i]
+      g.position.copy(part.dir).multiplyScalar(p.explode * 0.4)
+      // Hidden parts fade out; the hovered part takes the selection colour.
+      const target = assembly.hidden[part.name] ? 0 : 1
+      const fade = part.fade
+      fade.value += (target - fade.value) * Math.min(1, delta * 10)
+      if (Math.abs(target - fade.value) > 0.002) easing = true
+      g.visible = fade.value > 0.01
+      const hover = assembly.hover === part.name
+      part.material.opacity = fade.value * p.viewport
+      part.material.color.copy(part.base).lerp(SELECT, hover ? 0.55 : 0)
+      part.line.color.copy(hover ? SELECT : EDGE)
+      part.line.opacity = 0.75 * fade.value * p.viewport
+    })
+    if (easing) state.invalidate()
+  })
+
+  return (
+    <group ref={root} scale={1.75}>
+      <gridHelper ref={floor} args={[3.2, 16, '#f29b38', '#6a6a6a']} position={[0, -0.24, 0]}
+        material-transparent material-depthWrite={false} />
+      {parts.map((part, i) => (
+        <group key={part.name} ref={(g) => { groups.current[i] = g }}>
+          {part.meshes.map((m, j) => (
+            <group key={j} matrix={m.matrix} matrixAutoUpdate={false}>
+              <mesh geometry={m.geometry} material={part.material} />
+              <lineSegments geometry={m.edges} material={part.line} />
+            </group>
+          ))}
+        </group>
+      ))}
+    </group>
   )
 }

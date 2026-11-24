@@ -26,7 +26,7 @@ export const chapters = [
   },
   {
     id: 'model', number: '03', nav: '3D', title: '3D modelling and animation',
-    lede: 'I model and animate in Blender and design parts in Fusion 360. Drag the timeline to play the keyframes yourself.',
+    lede: 'I model and animate in Blender and design products in Fusion 360. The device in the viewport is FLOSR, my own design. Drag the timeline to explode it, or hide parts from the browser panel.',
   },
   {
     id: 'web', number: '04', nav: 'Web', title: 'Web development',
@@ -68,6 +68,18 @@ export const projects = [
     year: '2022 to 2024',
     outcome: 'Shot, edited and delivered start to finish',
   },
+  {
+    id: 'flosr',
+    chapter: 'model',
+    name: 'FLOSR',
+    title: 'A handheld flossing device, redesigned after testing',
+    summary: 'Five parts modelled in Fusion 360. The one turning in the viewport is the real assembly.',
+    details:
+      'I designed FLOSR in Fusion 360: the floss body, two back covers and two spool covers, built around a clean spool, a dirty spool and DC motors. This is the second revision, reworked after testing the first. The model in the 3D chapter is converted straight from my STEP files.',
+    role: 'Product design and CAD',
+    year: '2026',
+    outcome: 'Second revision after testing',
+  },
   // TODO: add renders (image / video / gallery) of your real models.
   {
     id: 'models',
@@ -94,6 +106,21 @@ export const projects = [
     outcome: 'Designed and built solo',
   },
 ]
+
+// The 3D chapter's model: converted from the Fusion 360 STEP parts by scripts/convert-step.mjs.
+// `node` must match the part names in the .glb (the STEP file names).
+export const model3d = {
+  name: 'FLOSR',
+  revision: 'Revision 2',
+  file: '/models/flosr.glb',
+  parts: [
+    { node: 'FLoss Body', label: 'Floss body' },
+    { node: 'cover upperback', label: 'Upper back cover' },
+    { node: 'lower back cover', label: 'Lower back cover' },
+    { node: 'top spool cover', label: 'Top spool cover' },
+    { node: 'Lower Spool Cover', label: 'Lower spool cover' },
+  ],
+}
 
 // A real sequence, shown in the web chapter.
 export const process = [

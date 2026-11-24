@@ -10,3 +10,8 @@ export const timeline = { frame: null }
 // Setters, so components don't mutate module state directly (react-hooks/immutability).
 export const setGrade = (key, v) => { grade[key] = v }
 export const setFrame = (v) => { timeline.frame = v }
+
+// 3D chapter browser panel: which part is hovered, which are hidden (by node name).
+export const assembly = { hover: null, hidden: {} }
+export const setPartHover = (name) => { assembly.hover = name }
+export const setPartHidden = (name, hidden) => { assembly.hidden[name] = hidden }

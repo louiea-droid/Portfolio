@@ -2,7 +2,8 @@
 // are hidden once the 3D scene is running (html.webgl). Controls always show.
 import { useEffect, useRef, useState } from 'react'
 import { L, A, A_HOLE } from './scene/monogram.js'
-import { grade, setGrade, setFrame as setTimelineFrame } from './scene/controls.js'
+import { grade, setGrade, setFrame as setTimelineFrame, setPartHidden, setPartHover } from './scene/controls.js'
+import { model3d } from './content.js'
 
 const pts = (p) => p.map(([x, y]) => `${x},${2 - y}`).join(' ')
 const MARK_PATH = [L, A, A_HOLE].map((p) => `M${pts(p)}Z`).join(' ')
@@ -110,32 +111,46 @@ export function EditorVisual() {
 
 const KEYS = [0, 0.33, 0.66, 1]
 
+// A Fusion-style viewport: browser panel with the real parts, and a timeline that explodes the assembly.
 export function ViewportVisual() {
   const ref = useRef(null)
   const [frame, setFrame] = useState(0)
-  const idle = useRef(0)
-
-  useEffect(() => () => { clearTimeout(idle.current); setTimelineFrame(null) }, [])
+  const [hidden, setHidden] = useState({})
 
   const scrub = (v) => {
     setTimelineFrame(v)
     setFrame(v)
     ref.current.style.setProperty('--frame', v)
     ref.current.classList.add('scrubbing')
-    clearTimeout(idle.current)
-    idle.current = setTimeout(release, 3000)
   }
-  const release = () => {
-    setTimelineFrame(null)
-    ref.current?.classList.remove('scrubbing')
+  const toggle = (node) => {
+    const next = !hidden[node]
+    setPartHidden(node, next)
+    setHidden((h) => ({ ...h, [node]: next }))
   }
 
   return (
     <div className="viewport" ref={ref}>
-      <div className="viewport-bar"><span>User perspective</span><span>Solid</span></div>
-      <div className="static viewport-art">
-        <div className="floor" />
-        <Mark className="turn" />
+      <div className="viewport-bar"><span>{model3d.name} – {model3d.revision}</span><span>Shaded with visible edges</span></div>
+      <div className="viewport-body">
+        <ul className="browser" aria-label={`${model3d.name} parts`} onMouseLeave={() => setPartHover(null)}>
+          {model3d.parts.map((p) => (
+            <li key={p.node} onMouseEnter={() => setPartHover(p.node)}>
+              <button type="button" className="eye" aria-pressed={!hidden[p.node]} aria-label={`Show ${p.label}`}
+                onClick={() => toggle(p.node)} onFocus={() => setPartHover(p.node)} onBlur={() => setPartHover(null)}>
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" />
+                  {hidden[p.node] ? <path d="M4 4l16 16" /> : <circle cx="12" cy="12" r="2.6" />}
+                </svg>
+              </button>
+              <span className={hidden[p.node] ? 'off' : undefined}>{p.label}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="static viewport-art" data-anchor>
+          <div className="floor" />
+          <Mark className="turn" />
+        </div>
       </div>
       <svg className="gizmo" viewBox="-24 -24 48 48" aria-hidden="true">
         <line x1="0" y1="0" x2="18" y2="6" stroke="#ff3352" /><circle cx="18" cy="6" r="5" fill="#ff3352" />
@@ -143,12 +158,12 @@ export function ViewportVisual() {
         <line x1="0" y1="0" x2="-14" y2="10" stroke="#2890ff" /><circle cx="-14" cy="10" r="5" fill="#2890ff" />
       </svg>
       <label className="keys">
-        <span className="sr-only">Animation frame</span>
+        <span className="keys-label">Explode</span>
         <span className="keys-track" aria-hidden="true">
           {KEYS.map((k) => <i key={k} style={{ left: `${k * 100}%` }} />)}
         </span>
-        <input type="range" min="0" max="1" step="0.005" value={frame} aria-valuetext={`Frame ${Math.round(frame * 120)} of 120`}
-          onChange={(e) => scrub(Number(e.target.value))} onBlur={release} />
+        <input type="range" min="0" max="1" step="0.005" value={frame} aria-label="Explode the assembly"
+          aria-valuetext={`${Math.round(frame * 100)}% apart`} onChange={(e) => scrub(Number(e.target.value))} />
         <output aria-hidden="true">{Math.round(frame * 120)}</output>
       </label>
     </div>
