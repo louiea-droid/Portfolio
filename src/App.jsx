@@ -87,7 +87,11 @@ export default function App() {
         <section id="contact" className="chapter chapter-contact">
           <div className="chapter-text">
             <h2><span className="num">{contact.number}</span>{contact.title}</h2>
-            <div className="about-text reveal">{about.text.map((t) => <p key={t}>{t}</p>)}</div>
+            <div className="about-intro">
+              <img className="portrait" src={profile.photo.src} alt={profile.photo.alt}
+                width={profile.photo.width} height={profile.photo.height} loading="lazy" decoding="async" />
+              <div className="about-text reveal">{about.text.map((t) => <p key={t}>{t}</p>)}</div>
+            </div>
             <dl className="facts">{about.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             {quotes.length > 0 && (
               <ul className="quotes" aria-label="What people say">

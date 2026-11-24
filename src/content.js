@@ -6,6 +6,7 @@ export const profile = {
   pitch: 'I build websites, model and animate in 3D, and design and edit graphics, photos and video.',
   availability: 'Taking new projects',
   location: 'Zamboanga City, Philippines',
+  photo: { src: '/me.jpg', alt: 'Louie Apolinario', width: 900, height: 1075 },
   // Shown in the contact chapter. Add yours, e.g.:
   // { label: 'LinkedIn', url: 'https://linkedin.com/in/...' },
   // { label: 'Résumé (PDF)', url: '/resume.pdf' },  (put the file in /public)

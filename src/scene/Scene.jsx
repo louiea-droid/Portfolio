@@ -200,16 +200,16 @@ function useScreenTexture(narrow) {
     }
     const draw = () => {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h)
-    ctx.fillStyle = '#2b2fd9'; ctx.fillRect(0, 0, w, 64)
+    ctx.fillStyle = '#3d4bb8'; ctx.fillRect(0, 0, w, 64)
     ctx.fillStyle = '#ffffff'; ctx.font = `600 20px ${body}`; ctx.fillText('Case studies', narrow ? 96 : 120, 40)
     let y = 104
     for (const p of projects.filter((q) => q.chapter === 'ui')) {
       ctx.fillStyle = '#555a7a'; ctx.font = `500 18px ${body}`; ctx.fillText(`${p.name}, ${p.year}`, 32, y)
-      ctx.fillStyle = '#14163b'; ctx.font = `700 ${narrow ? 30 : 38}px ${display}`
+      ctx.fillStyle = '#1b1f27'; ctx.font = `700 ${narrow ? 30 : 38}px ${display}`
       y = wrap(p.title, 32, y + 46, w - 64, narrow ? 34 : 42)
       ctx.fillStyle = '#555a7a'; ctx.font = `400 20px ${body}`
       y = wrap(p.details, 32, y + 6, w - 64, 30) + 12
-      ctx.fillStyle = '#2b2fd9'; ctx.beginPath(); ctx.roundRect(32, y, 180, 44, 22); ctx.fill()
+      ctx.fillStyle = '#3d4bb8'; ctx.beginPath(); ctx.roundRect(32, y, 180, 44, 22); ctx.fill()
       ctx.fillStyle = '#ffffff'; ctx.font = `600 18px ${body}`; ctx.fillText('Open case study', 52, y + 28)
       y += 84
     }
@@ -343,8 +343,10 @@ function Monogram({ input, narrow, reduced }) {
     // Graphic: misregistered print inks; the pointer shifts them.
     const mx = p.x * follow, my = p.y * follow
     const shifts = [[-0.16 - mx * 0.08, 0.12 - my * 0.08], [0.14 + mx * 0.1, -0.1 + my * 0.08], [0, 0]]
+    // A mesh can exist for a frame before its shader material is attached (e.g. while a Suspense
+    // boundary resolves); skip until it has uniforms.
     inkMeshes.current.forEach((m, i) => {
-      if (!m) return
+      if (!m?.material?.uniforms) return
       m.material.uniforms.uOpacity.value = vis(m, s.halftone * (i === 1 ? 0.9 : 1))
       m.position.set(shifts[i][0] * s.halftone, shifts[i][1] * s.halftone, i * 0.01)
     })
@@ -352,7 +354,7 @@ function Monogram({ input, narrow, reduced }) {
     // Photo: layers pulled apart in depth, graded by the sliders.
     const spread = s.layers * (0.35 + grade.blend * 0.9)
     layerMeshes.current.forEach((m, i) => {
-      if (!m) return
+      if (!m?.material?.uniforms) return
       const u = m.material.uniforms
       u.uOpacity.value = vis(m, s.layers * 0.62)
       u.uHue.value = (grade.hue * Math.PI) / 180
@@ -401,7 +403,7 @@ function Monogram({ input, narrow, reduced }) {
 
         <group ref={device}>
           <mesh geometry={slab.geometry}>
-            <meshPhysicalMaterial color="#14163b" metalness={0.6} roughness={0.3} clearcoat={1} />
+            <meshPhysicalMaterial color="#1b1f27" metalness={0.6} roughness={0.3} clearcoat={1} />
           </mesh>
         </group>
         <mesh ref={deviceScreen} position={[0, 0, 0.02]}>
