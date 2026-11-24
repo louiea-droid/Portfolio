@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { profile, chapters, projects, process, stack, experience, about } from './content.js'
 import { CHAPTERS } from './scene/progress.js'
+import { GlossVisual, PosterVisual, EditorVisual, ViewportVisual, CodeVisual, DeviceVisual } from './visuals.jsx'
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -57,20 +58,20 @@ export default function App() {
             <p className="lede">{intro.lede}</p>
             <p className="availability"><i aria-hidden="true" />{profile.availability}</p>
           </div>
-          <div className="visual" aria-hidden="true" />
+          <div className="visual" aria-hidden="true"><GlossVisual /></div>
           <a className="scroll-cue" href="#graphic">Scroll to see the work</a>
         </section>
 
-        <Chapter c={graphic}>{cards('graphic')}</Chapter>
-        <Chapter c={image}>{cards('image')}</Chapter>
-        <Chapter c={model}>{cards('model')}</Chapter>
-        <Chapter c={web}>
+        <Chapter c={graphic} visual={<PosterVisual />}>{cards('graphic')}</Chapter>
+        <Chapter c={image} visual={<EditorVisual />}>{cards('image')}</Chapter>
+        <Chapter c={model} visual={<ViewportVisual />}>{cards('model')}</Chapter>
+        <Chapter c={web} visual={<CodeVisual />}>
           <ul className="stack" aria-label="Tools I use">{stack.map((s) => <li key={s}>{s}</li>)}</ul>
           <ol className="steps">
             {process.map((s) => <li key={s.title}><h3>{s.title}</h3><p>{s.text}</p></li>)}
           </ol>
         </Chapter>
-        <Chapter c={ui}>{cards('ui')}</Chapter>
+        <Chapter c={ui} visual={<DeviceVisual items={projects.filter((p) => p.chapter === 'ui')} />}>{cards('ui')}</Chapter>
 
         <section id="contact" className="chapter chapter-contact">
           <div className="chapter-text">
@@ -84,7 +85,7 @@ export default function App() {
             </ol>
             <Contact />
           </div>
-          <div className="visual" aria-hidden="true" />
+          <div className="visual" aria-hidden="true"><GlossVisual /></div>
         </section>
       </main>
       <footer className="footer">© {new Date().getFullYear()} {profile.name}</footer>
