@@ -2,12 +2,12 @@
 
 ## Intent
 
-The current site (a design-tool canvas: dot grid, selection boxes, inspector, floating toolbar) is tidy but reads as generic modern SaaS. The owner wants visitors to be amazed when they land, and then to be walked through a story where the site itself shows what he can do as a **graphic designer, image editor, web developer and UI/UX designer**. The design has to prove the skills, not list them. It's for clients and recruiters judging his range.
+The current site (a design-tool canvas: dot grid, selection boxes, inspector, floating toolbar) is tidy but reads as generic modern SaaS. The owner wants visitors to be amazed when they land, and then to be walked through a story where the site itself shows what they can do as a **graphic designer, photo and video editor, 3D artist, web developer and UI/UX designer**. The design has to prove the skills, not list them. It's for clients and recruiters judging their range.
 
 ## Goals
 
 - A strong first five seconds: a real-time 3D piece the visitor can interact with right away.
-- A scroll story with one continuous 3D object that changes with each chapter, showing a craft.
+- A scroll story with one continuous 3D object that changes with each chapter (seven in all), showing a craft.
 - The real work (projects, case studies) sits inside the story, where it belongs.
 - Feels crafted and expressive: each chapter has its own art direction.
 
@@ -45,7 +45,7 @@ The owner picked A and asked to keep B and C for later use.
 
 ### The object
 
-An extruded **"LA" monogram** (the brand mark from `public/favicon.svg`), built in code: the letters come from a font or a hand-drawn shape path, extruded with bevels. Using his own mark ties the 3D to his identity, and it needs no external assets. *(Builder's call how the shape is made: `TextGeometry` with a bundled typeface JSON, or `SVGLoader` from a path.)*
+An extruded **"LA" monogram** (the brand mark from `public/favicon.svg`), built in code: the letters come from a font or a hand-drawn shape path, extruded with bevels. Using their own mark ties the 3D to the owner's identity, and it needs no external assets. *(Builder's call how the shape is made: `TextGeometry` with a bundled typeface JSON, or `SVGLoader` from a path.)*
 
 ### Rendering setup
 
@@ -60,18 +60,30 @@ Each chapter is a normal full-height `<section>` with real HTML text on one side
 
 | # | Chapter | Object state | Interaction | Art direction | Work shown |
 |---|---------|--------------|-------------|---------------|------------|
-| 0 | **Intro** | Glossy, physically lit LA sculpture (iridescent/clearcoat material, environment lighting) | Turns toward the cursor; light follows the pointer; drag to spin | Dark, cinematic, big display type with his name and one-line pitch | none |
+| 0 | **Intro** | Glossy, physically lit LA sculpture (iridescent/clearcoat material, environment lighting) | Turns toward the cursor; light follows the pointer; drag to spin | Dark, cinematic, big display type with the owner's name and one-line pitch | none |
 | 1 | **Graphic design** | Flattens toward the camera into a printed poster look: halftone dots, limited print palette, misregistered colour layers | Hover shifts the misregistration; poster-style type composition around it | Warm paper background, bold grid layout, Swiss/print type | `graphics` project |
-| 2 | **Image editing** | Splits into stacked transparent layers pulled apart in depth (like a layers panel in 3D) | A real control panel (HTML range inputs): hue, contrast, exposure, blend — changes the object live | Darkroom/editor UI feel, neutral greys, layer list | `models` project (renders) |
-| 3 | **Web development** | Turns into wireframe edges; vertices/code glyphs stream across | Code that "builds" the object types itself out alongside; hover reveals the mesh | Terminal/IDE: mono type, syntax colours on near-black | Process steps ("how a project runs") |
-| 4 | **UI/UX** | Folds into a device (phone/dashboard slab); the screen shows the product case studies | Case-study cards; clicking opens the case-study dialog (existing behaviour) | Clean product UI, the most "polished" chapter, on purpose | `promax`, `launchflow`, `pulse`, `nexa` |
-| 5 | **About + Contact** | Reassembles into the glossy mark, settles | Free spin by drag | Returns to the intro's palette: closes the loop | About text, facts, contact form |
+| 2 | **Photo + video editing** | Splits into stacked transparent layers pulled apart in depth (like a layers panel in 3D) | A real control panel (HTML range inputs): hue, contrast, exposure, blend — changes the object live | Darkroom/editor UI feel, neutral greys, layer list | Photography + editing work (placeholder until media is added) |
+| 3 | **3D modelling + animation** | Sits in a Blender-style viewport: floor grid, axis gizmo, matcap/solid shading, slow turntable | A keyframe timeline under it; scrubbing it animates the object (rotation/scale keys) | Dark 3D-software UI, orange selection accents, small mono labels | `models` project; tools: Blender, Fusion 360 |
+| 4 | **Web development** | Turns into wireframe edges; vertices/code glyphs stream across | Code that "builds" the object types itself out alongside; hover reveals the mesh | Terminal/IDE: mono type, syntax colours on near-black | Stack (React, JavaScript, vanilla JS, Tailwind, Supabase, Firebase, Git), process steps |
+| 5 | **UI/UX** | Folds into a device (phone/dashboard slab); the screen shows the case studies | Case-study cards; clicking opens the case-study dialog (existing behaviour) | Clean product UI, the most "polished" chapter, on purpose | This portfolio as a case study, plus real web projects as the owner adds them |
+| 6 | **About + Contact** | Reassembles into the glossy mark, settles | Free spin by drag | Returns to the intro's palette: closes the loop | About text, experience timeline, education, contact form |
+
+Chapter 2 is **Photo + video editing**: besides the grade sliders, its panel has a video-editor clip strip with a playhead the visitor can scrub. It shows photography and editing work (freelance photographer and photo editor 2022–2024, church multimedia since 2019).
+
+### Content (from the owner's resume, 2026-11-24)
+
+- **Remove** the placeholder case studies `promax`, `launchflow`, `pulse`, `nexa` and the About stats "12 brands" / "8M monthly users": they weren't real.
+- **Role:** computer engineer working as a web/full-stack developer, 3D artist and multimedia designer (graphic, photo and video editing).
+- **Stack:** React, JavaScript, vanilla JS, Tailwind, Supabase, Firebase, Git; Blender, Fusion 360; Adobe Creative Suite.
+- **Experience timeline** (About chapter): BS Computer Engineering, Western Mindanao State University (2020–2025); Multimedia designer, Tugbungan Alliance Church (2019–present); Event coordinator, Ever After Events (2019–present); Freelance photographer and photo editor (2022–2024); Statistical researcher, Philippine Statistics Authority (2025); PC/laptop repair, commissioned (2025–present).
+- **Never publish** the phone number or street address. Location at city level ("Zamboanga City, Philippines") is fine. Contact email stays `eiuol.web@gmail.com`.
+- **Projects:** add "This portfolio" as a real case study (React, Three.js, Vercel). Keep `models` and `graphics` as placeholders until the owner adds media. No invented results or numbers anywhere.
 
 Transitions between states blend over the scroll distance between chapters (morph uniforms and material/geometry lerps), not hard cuts.
 
 ### Navigation
 
-- A small fixed chapter index (01 Graphic … 05 Contact) that shows progress and jumps to chapters. It replaces the bottom toolbar.
+- A small fixed chapter index (01 Graphic … 06 Contact) that shows progress and jumps to chapters. It replaces the bottom toolbar.
 - All project cards are real links/buttons in the HTML, so the work is reachable without the 3D.
 
 ### Fallbacks and tiers
@@ -97,4 +109,4 @@ The design-tool canvas concept: dot grid, spotlight backdrop, selection boxes, i
 ## Open content (owner, later)
 
 - Real graphic design pieces, renders and screenshots replace the placeholders; the chapters show `image`/`gallery` fields from `content.js` when present.
-- If he exports his own `.glb` models, chapter 2 can show one in place of the monogram layers.
+- If the owner exports their own `.glb` models, chapter 2 can show one in place of the monogram layers.
