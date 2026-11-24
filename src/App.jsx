@@ -77,6 +77,7 @@ export default function App() {
         </Chapter>
         <Chapter c={model} visual={<ViewportVisual />}>{cards('model')}</Chapter>
         <Chapter c={web} visual={<CodeVisual />}>
+          {cards('web')}
           <ul className="stack" aria-label="Tools I use">{stack.map((s) => <li key={s}>{s}</li>)}</ul>
           <ol className="steps">
             {process.map((s) => <li key={s.title}><h3>{s.title}</h3><p>{s.text}</p></li>)}

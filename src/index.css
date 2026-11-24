@@ -268,7 +268,7 @@ html[data-chapter=graphic] .chapter-nav, html[data-chapter=ui] .chapter-nav { --
 .icon-btn:hover { border-color: var(--fg); }
 .case-inner { display: grid; grid-template-columns: 1fr 1fr; animation: fade 0.35s var(--ease); }
 .case-inner:not(:has(.media)) { grid-template-columns: 1fr; }
-.case .media { width: 100%; height: 100%; min-height: 280px; object-fit: cover; }
+.case .media { width: 100%; height: auto; align-self: center; }
 .case-text { display: grid; gap: 16px; align-content: start; padding: 32px; max-width: 40rem; }
 .case-text h2 { font-size: 2rem; }
 .case-text > p { color: var(--muted); }

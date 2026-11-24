@@ -68,7 +68,7 @@ The page is a seven-chapter scroll story. One 3D "LA" monogram, on a fixed canva
 ## Open content gaps
 
 - FLOSR copy (what it does, "redesigned after testing") was inferred from the Fusion component names and folder name; the owner should confirm it.
-- Projects have no images yet. Real work (posters, photos, renders, site screenshots) via `image`/`alt`/`gallery` in `content.js` is the top priority; the 3D and graphics projects are placeholders until then.
+- The web chapter has CourtWave, Mr. Brew and Q-Pass (screenshots in `public/work/`, live links). Other projects have no images yet. Real work (posters, photos, renders) via `image`/`alt`/`gallery` in `content.js` is the top priority; the 3D and graphics projects are placeholders until then.
 - The newest experience entry is labelled "Independent"; the owner should confirm the label.
 - `profile.links` is empty (LinkedIn, résumé PDF in `/public`).
 - Redesign concepts B (explorable 3D studio desk) and C (editorial layout with 3D accents) are saved for later in `docs/superpowers/specs/2026-11-24-story-redesign-design.md`.
