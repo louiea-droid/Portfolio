@@ -3,7 +3,7 @@
 import { chapters, projects, profile, process, stack, experience, about, quotes, model3d } from '../content.js'
 import { PAGES } from './book.js'
 import { ProjectCards, Contact, Compare } from '../work.jsx'
-import { PosterVisual, EditorVisual, CodeVisual, DeviceVisual } from '../visuals.jsx'
+import { EditorVisual, CodeVisual, DeviceVisual } from '../visuals.jsx'
 
 const chapter = (id) => chapters.find((c) => c.id === id)
 const inChapter = (id) => projects.filter((p) => p.chapter === id)
@@ -28,7 +28,7 @@ function Body({ id, page, onOpen, room }) {
   const cards = <ProjectCards list={inChapter(id)} onOpen={onOpen} />
   switch (id) {
     case 'graphic':
-      return <><div className="sheet-text"><Head id={id} />{cards}</div><div className="sheet-art"><PosterVisual /></div></>
+      return <div className="sheet-text"><Head id={id} />{cards}</div>
     case 'image': {
       const compare = inChapter('image').find((p) => p.compare)?.compare
       return (

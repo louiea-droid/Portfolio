@@ -1,10 +1,10 @@
 // Each page's visual: the print, the photo grade, the Fusion-style viewport (the 3D room's
 // fallback without WebGL2), the code panel and the phone.
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { setFrame as setTimelineFrame, setPartHidden, setPartHover } from './scene/controls.js'
 import { model3d, profile } from './content.js'
 
-// Louie's name set as a two-line mark (the print's ink layers, the phone's logo).
+// Louie's name set as a two-line mark (the phone's logo, the viewport placeholder).
 export function Mark({ className }) {
   const [first, ...rest] = profile.name.split(' ')
   return (
@@ -12,50 +12,6 @@ export function Mark({ className }) {
       <text x="0" y="62" fontSize="70">{first}</text>
       <text x="0" y="132" fontSize="70">{rest.join(' ')}</text>
     </svg>
-  )
-}
-
-// Writes pointer position over an element to --mx/--my (-1..1), at most once per frame.
-function usePointerVars(ref) {
-  useEffect(() => {
-    const el = ref.current
-    let raf = 0
-    const move = (e) => {
-      if (raf) return
-      raf = requestAnimationFrame(() => {
-        raf = 0
-        const r = el.getBoundingClientRect()
-        el.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3))
-        el.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3))
-      })
-    }
-    const leave = () => { el.style.setProperty('--mx', 0); el.style.setProperty('--my', 0) }
-    el.addEventListener('pointermove', move)
-    el.addEventListener('pointerleave', leave)
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave) }
-  }, [ref])
-}
-
-export function PosterVisual() {
-  const ref = useRef(null)
-  usePointerVars(ref)
-  return (
-    <div className="poster" ref={ref}>
-      <div className="static poster-art">
-        <svg width="0" height="0" aria-hidden="true">
-          <defs>
-            <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse">
-              <circle cx="4.5" cy="4.5" r="3.4" fill="#fff" />
-            </pattern>
-            <mask id="halftone"><rect x="-100" y="-100" width="600" height="500" fill="url(#dots)" /></mask>
-          </defs>
-        </svg>
-        <Mark className="ink ink-yellow" />
-        <Mark className="ink ink-blue" />
-        <Mark className="ink ink-pink" />
-      </div>
-      <p className="poster-caption">Move your pointer over the print to shift the ink layers.</p>
-    </div>
   )
 }
 
