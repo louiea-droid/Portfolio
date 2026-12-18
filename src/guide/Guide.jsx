@@ -12,8 +12,20 @@ const ACTIONS = [['move', 'Move somewhere'], ['wave', 'Wave'], ['dance', 'Dance'
   ['think', 'Think'], ['salute', 'Salute'], ['point', 'Point'], ['tumble', 'Fall over'], ['sit', 'Sit down']]
 
 // The actions menu. Arrow keys move, Escape closes (both kept from Book's page keys).
-function Actions({ edge, onPick, onClose }) {
+// It opens beside him on the side away from his box, or the other side when that doesn't fit,
+// and always stays on screen (he can stand anywhere, even at an edge or up high).
+function Actions({ onPick, onClose }) {
   const box = useRef(null)
+  useLayoutEffect(() => {
+    const m = box.current, g = m.parentElement, gr = g.getBoundingClientRect(), pad = 8
+    const { width: w, height: h } = m.getBoundingClientRect()
+    const left = gr.left + gr.width * 0.28 - w, right = gr.left + gr.width * 0.72
+    const fitsL = left >= pad, fitsR = right + w <= innerWidth - pad
+    let x = g.hasAttribute('data-flip') ? (fitsR || !fitsL ? right : left) : (fitsL || !fitsR ? left : right)
+    x = Math.min(Math.max(x, pad), innerWidth - w - pad)
+    const y = Math.min(Math.max(gr.bottom - gr.height * 0.3 - h, pad), innerHeight - h - pad)
+    Object.assign(m.style, { left: `${x - gr.left}px`, top: `${y - gr.top}px` })
+  }, [])
   useEffect(() => {
     box.current.querySelector('button')?.focus({ preventScroll: true })
     const away = (e) => { if (!box.current?.parentElement.contains(e.target)) onClose() }
@@ -31,7 +43,7 @@ function Actions({ edge, onPick, onClose }) {
     } else if (e.key.startsWith('Arrow')) e.stopPropagation()
   }
   return (
-    <div className={`guide-menu${edge ? ' edge' : ''}`} id="guide-actions" ref={box} onKeyDown={onKey}>
+    <div className="guide-menu" id="guide-actions" ref={box} onKeyDown={onKey}>
       {ACTIONS.map(([id, label]) => <button key={id} type="button" onClick={() => onPick(id)}>{label}</button>)}
     </div>
   )
@@ -86,9 +98,9 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, 
   const canvas = useRef(null)
   const me = useRef(null)
   const player = useRef(null)
-  const [menu, setMenu] = useState(null) // null, or 'edge' when he's too near the left edge for the menu to open on his left
-  const openMenu = () => setMenu(el.current.getBoundingClientRect().left < 220 ? 'edge' : 'side')
-  const close = useCallback((refocus) => { setMenu(null); if (refocus === true) me.current?.focus() }, [])
+  const [menu, setMenu] = useState(false)
+  const openMenu = () => setMenu(true)
+  const close = useCallback((refocus) => { setMenu(false); if (refocus === true) me.current?.focus() }, [])
   // The line whose box is tucked away. A new line shows again; so does the same line after a
   // pause (text goes null between pages), hence the reset below.
   const key = tag + text
@@ -113,10 +125,10 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, 
     <div className="guide" ref={el}>
       <button type="button" className="guide-me" ref={me} aria-label="Louie, pixel guide. Click to show what he says; right-click for things he can do"
         aria-expanded={!!menu} aria-controls="guide-actions"
-        onClick={() => { setMenu(null); if (hidden) { setAgain(hidden); setHidden(null) } }} onContextMenu={(e) => { e.preventDefault(); openMenu() }}>
+        onClick={() => { setMenu(false); if (hidden) { setAgain(hidden); setHidden(null) } }} onContextMenu={(e) => { e.preventDefault(); openMenu() }}>
         <canvas ref={canvas} />
       </button>
-      {menu && <Actions edge={menu === 'edge'} onClose={close} onPick={(id) => { setMenu(null); if (id === 'move') dispatchEvent(new Event('guide:pick')); else player.current[id]() }} />}
+      {menu && <Actions onClose={close} onPick={(id) => { setMenu(false); if (id === 'move') dispatchEvent(new Event('guide:pick')); else player.current[id]() }} />}
       <div role="status">
         {text && hidden !== key && <Bubble key={key} text={text} tag={tag} choices={choices} onChoice={onChoice} instant={instant || again === key} onHide={hide} />}
       </div>

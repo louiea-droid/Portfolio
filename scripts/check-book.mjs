@@ -147,3 +147,14 @@ assert.equal(historyReduce(hm, { type: 'commit', label: 'Contrast', doc: { n: 3 
 assert.equal(filterOf({ b: 0, c: 0, s: 0, h: 0 }), 'none')
 assert.equal(filterOf({ b: 20, c: -50, s: 100, h: 90 }), 'brightness(1.2) contrast(0.5) saturate(2) hue-rotate(90deg)')
 console.log('studio: ok')
+import { wrap, clipLayout, timecode } from '../src/book/reel.js'
+assert.equal(wrap(-1, 5), 4)
+assert.equal(wrap(5, 5), 0)
+assert.equal(wrap(3, 0), 0)
+assert.deepEqual(clipLayout([{ length: 30 }, { length: 10 }]), [{ left: 0, width: 75 }, { left: 75, width: 25 }])
+assert.deepEqual(clipLayout([]), [])
+assert.deepEqual(clipLayout([{}, {}]), [{ left: 0, width: 50 }, { left: 50, width: 50 }]) // unknown lengths share evenly
+assert.equal(timecode(75), '01:15')
+assert.equal(timecode(0), '00:00')
+assert.equal(timecode(3599.9), '59:59')
+console.log('reel: ok')

@@ -8,6 +8,7 @@ import Cover from './Cover.jsx'
 import { createRing } from './ring.js'
 import { playOpening, playClosing, restTransform } from './opening.js'
 import { M } from '../guide/player.js'
+import { drawCamera } from '../guide/camera.js'
 import Guide from '../guide/Guide.jsx'
 
 const STEPS = roomSteps(model3d)
@@ -49,6 +50,9 @@ export default function Book({ onTurn }) {
   const picking = useRef(false) // 'Move somewhere': the next click is where he runs
   const floorRef = useRef(null)
   const floor = useRef(null)
+  const camRef = useRef(null) // the pixel camera he raises on the photo page
+  const camming = useRef(false)
+  const flashRef = useRef(null) // the camera flash that hides the swap to the photo page
 
   const els = () => ({
     stage: stageRef.current, book: bookRef.current, cover: coverRef.current, photo: photoRef.current,
@@ -90,6 +94,59 @@ export default function Book({ onTurn }) {
   }
   const home = () => walkGuide({ x: 0, y: 0, flip: false })
 
+  // The photo page: he takes out a camera, raises it, a flash, and the camera flies onto the
+  // page and becomes the big one there, whose screen then powers on (sheet data-cam off → on).
+  const IMAGE = PAGES.indexOf('image')
+  const camOff = () => { if (!reduce()) sheets.current[IMAGE]?.setAttribute('data-cam', 'off') }
+  const endCam = () => {
+    camming.current = false
+    camRef.current?.getAnimations().forEach((a) => a.cancel())
+    if (camRef.current) camRef.current.style.display = ''
+    const s = sheets.current[IMAGE]
+    if (s?.dataset.cam === 'off') s.dataset.cam = 'on'
+    flashRef.current?.getAnimations().forEach((a) => a.cancel())
+    if (flashRef.current) flashRef.current.style.display = ''
+  }
+  // swap: when given, this is the page change itself. The flash whites out the old page, swap()
+  // shows the photo page under it, and the camera grows into the big one as the flash fades.
+  async function camIntro(swap) {
+    const s = sheets.current[IMAGE], big = s?.querySelector('.camera'), g = guideApi.current, c = camRef.current
+    if (!s || s.dataset.cam !== 'off' || !big || !g || reduce()) { swap?.(); return endCam() }
+    if (walking.current?.playState === 'running') await walking.current.finished.catch(() => {})
+    camming.current = true
+    const r = g.el.getBoundingClientRect(), w = r.width * 0.42
+    Object.assign(c.style, { display: 'block', width: `${w}px`, left: `${r.left + r.width * 0.5}px`, top: `${r.top + r.height * 0.5}px` })
+    g.player.face(false)
+    g.player.point()
+    const step = (a) => a.finished.then(() => camming.current, () => false)
+    // Out of his pocket, then up to his eye, then the flash.
+    if (!(await step(c.animate([{ scale: 0, rotate: '-25deg' }, { scale: 1, rotate: '0deg' }], { duration: 280, easing: 'steps(5)' })))) return
+    const up = `${-r.width * 0.12}px ${-r.height * 0.26}px`
+    if (!(await step(c.animate([{ translate: '0 0' }, { translate: up }], { duration: 380, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' })))) return
+    const pop = c.animate([{ filter: 'brightness(3) drop-shadow(0 0 14px #fff)' }, { filter: 'none' }], { duration: 260 })
+    if (swap) {
+      const fl = flashRef.current
+      fl.style.display = 'block'
+      if (!(await step(fl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, easing: 'ease-in', fill: 'forwards' })))) return
+      swap()
+      await new Promise((r) => setTimeout(r, 90)) // the photo page paints under the flash
+      fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out', fill: 'forwards' })
+    } else {
+      s.animate([{ filter: 'brightness(1.9)' }, { filter: 'none' }], { duration: 260, easing: 'ease-out' })
+      if (!(await step(pop))) return
+    }
+    // Onto the page: it grows into the big camera and hands over to it.
+    const from = c.getBoundingClientRect(), to = big.getBoundingClientRect()
+    if (to.top < innerHeight && to.bottom > 0) {
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2)
+      const fly = c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(${to.width / from.width})`, opacity: 1, offset: 0.8 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${to.width / from.width})`, opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'forwards' })
+      setTimeout(() => { if (camming.current) s.dataset.cam = 'on' }, 560)
+      if (!(await step(fly))) return
+    }
+    endCam()
+  }
+
   async function openFile() {
     if (busy.current || phase !== 'closed') return
     busy.current = true
@@ -101,6 +158,7 @@ export default function Book({ onTurn }) {
     if (location.hash === hashFor(to)) history.replaceState(null, '', hashFor(to))
     else history.pushState(null, '', hashFor(to))
     onTurn?.(to)
+    if (to === IMAGE) camOff()
     import('../room/Room.jsx') // warm the 3D room while the opening plays
     fetch(model3d.file).catch(() => {})
     opening.current = playOpening(els(), { reduce: reduce() })
@@ -108,7 +166,8 @@ export default function Book({ onTurn }) {
     opening.current = null
     busy.current = false
     setPhase('open')
-    if (PAGES[to] === 'graphic') await toSide()
+    if (PAGES[to] === 'graphic' && !(await toSide())) return // a turn took over
+    if (to === IMAGE) await camIntro()
     setTalking(true)
     guideApi.current?.player.wave()
   }
@@ -117,6 +176,7 @@ export default function Book({ onTurn }) {
     if (busy.current || phase !== 'open') return
     busy.current = true
     setPhase('closing')
+    endCam()
     setTalking(false)
     setSpot(null)
     await home()
@@ -134,6 +194,7 @@ export default function Book({ onTurn }) {
     const { stage, book, inside, guide: g } = els()
     ring.current = { el: ringRef.current, ...createRing(ringRef.current) }
     floor.current = createRing(floorRef.current)
+    drawCamera(camRef.current)
     book.style.transform = restTransform(book)
     if (start.work) { stage.style.visibility = 'hidden'; g.player.idle() }
     else { inside.style.visibility = 'hidden'; g.el.style.display = 'none' }
@@ -198,6 +259,8 @@ export default function Book({ onTurn }) {
       guideApi.current?.player.think() // the next step of the 3D tour
       return setPos(next)
     }
+    // To the photo page the camera is the transition: no page turn.
+    if (next.page === IMAGE && !reduce()) return void camTurn(next, push)
     const order = turnOrder(from, next.page)
     const gap = order.at(-1).delay
     const r = reduce()
@@ -205,6 +268,7 @@ export default function Book({ onTurn }) {
     setDelays(Object.fromEntries(order.map((o) => [o.index, r ? 0 : o.delay])))
     setTalking(false)
     setSpot(null)
+    endCam()
     const portal = !r && (next.page === ROOM || from === ROOM)
     if (!portal && (at.current.x || at.current.y)) home()
     setPos(next)
@@ -236,6 +300,31 @@ export default function Book({ onTurn }) {
     else g?.player.jump((700 + gap) / 5)
     setTimeout(arrive, r ? 0 : 950 + gap)
     setTimeout(done, r ? 300 : TURN + gap)
+  }
+  async function camTurn(next, push) {
+    busy.current = true
+    setTalking(false)
+    setSpot(null)
+    endCam()
+    camOff()
+    if (at.current.x || at.current.y) await walkGuide({ x: 0, y: 0, flip: false }, false, true)
+    const inside = els().inside
+    let swapped = false
+    const swap = () => {
+      if (swapped) return
+      swapped = true
+      inside.classList.add('instant') // the sheets jump; the flash covers it
+      setDelays({})
+      setPos(next)
+      if (push) history.pushState(null, '', hashFor(next.page))
+      onTurn?.(next.page)
+      setTimeout(() => inside.classList.remove('instant'), 250)
+    }
+    await camIntro(swap)
+    swap()
+    busy.current = false
+    document.getElementById('title-image')?.focus({ preventScroll: true })
+    setTalking(true)
   }
   const step = (d) => move(go(pos, d, STEPS.length))
 
@@ -373,6 +462,8 @@ export default function Book({ onTurn }) {
       <p className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`}>
         C:\ Louie Apolinario \ {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
       </p>
+      <div className="cam-flash" ref={flashRef} aria-hidden="true" />
+      <canvas className="held-cam" ref={camRef} aria-hidden="true" />
       <canvas className="floor-portal" ref={floorRef} width="36" height="36" aria-hidden="true" />
       <Guide text={text} tag={said?.tag ?? (inRoom ? `Louie, step ${pos.step + 1} of ${STEPS.length}` : 'Louie')}
         choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'next' ? 1 : 0)} apiRef={guideApi} instant={!!said?.info} />

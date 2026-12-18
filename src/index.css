@@ -140,6 +140,10 @@ button, input, textarea { font: inherit; color: inherit; }
 /* ---------- The pixel guide and its dialog box ---------- */
 
 /* The frame is 60 x 72 with him in the middle half, so the box starts at the screen edge. */
+.cam-flash { position: fixed; inset: 0; z-index: 29; display: none; background: #fff; pointer-events: none; }
+.inside.instant .sheet, .inside.instant .sheet::after { transition: none !important; }
+/* The pixel camera he raises on the photo page (Book camIntro) */
+.held-cam { position: fixed; z-index: 31; aspect-ratio: 16 / 12; image-rendering: pixelated; display: none; pointer-events: none; transform-origin: center; }
 /* The floor portal he drops through into and out of the 3D room (Book portalTurn) */
 .floor-portal { position: fixed; z-index: 29; aspect-ratio: 1; image-rendering: pixelated; display: none; pointer-events: none; filter: drop-shadow(0 0 14px rgb(139 156 255 / 0.6)); }
 /* 'Move somewhere': the next click picks his spot */
@@ -152,13 +156,10 @@ html.picking, html.picking * { cursor: crosshair !important; }
 .guide[data-flip] .bubble { left: auto; right: 80%; }
 .guide[data-high] .bubble { bottom: auto; top: 30%; }
 .guide-menu {
-  position: absolute; z-index: 1; right: 72%; bottom: 30%; display: grid; min-width: 180px; padding: 8px 6px; pointer-events: auto;
+  position: absolute; z-index: 1; left: 0; top: 0; display: grid; /* placed by Actions in Guide.jsx */ min-width: 180px; padding: 8px 6px; pointer-events: auto;
   background: var(--ink); font: 500 16px/1.3 'Pixelify Sans', monospace; font-variant-ligatures: none;
   box-shadow: 0 0 0 3px #f4f1e6, 0 0 0 6px var(--ink), 6px 6px 0 6px rgb(20 25 36 / 0.33); animation: say 0.15s steps(3);
 }
-.guide[data-flip] .guide-menu { right: auto; left: 72%; }
-/* At the screen's left edge there is no room on his left: the menu sits above him. */
-.guide:not([data-flip]) .guide-menu:where(.edge) { right: auto; left: 30%; bottom: 96%; }
 .guide-menu button {
   position: relative; padding: 5px 10px 5px 26px; border: 0; background: none; text-align: left; cursor: pointer;
   color: rgb(244 241 230 / 0.75); font: inherit;
@@ -212,8 +213,62 @@ html.picking, html.picking * { cursor: crosshair !important; }
   --line: #3a3a3a; --surface: #2b2b2b;
 }
 .sheet-image {
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); padding-right: 5vw; /* the camera is the hero */
   --bg: #26262a; --fg: #ececee; --muted: #a3a3ab; --accent: #4f9dff;
   --line: #3c3c42; --surface: #323237;
+}
+/* Photo and video (Camera.jsx): the back of a camera over an editing timeline. */
+.reel { display: grid; gap: 18px; width: 100%; max-width: 920px; justify-self: center; }
+.camera { position: relative; padding-top: 22px; transition: opacity 0.35s; }
+.cam-top { position: absolute; top: 0; left: 0; right: 0; height: 30px; pointer-events: none; }
+.cam-dial { position: absolute; left: 12%; top: 2px; width: 74px; height: 22px; border-radius: 6px 6px 2px 2px;
+  background: repeating-linear-gradient(90deg, #1b1c20 0 3px, #34363d 3px 6px); }
+.cam-shutter { position: absolute; right: 14%; top: 4px; width: 46px; height: 20px; border-radius: 10px 10px 2px 2px; background: #3a3c44; box-shadow: inset 0 3px 0 #55575f; }
+.cam-body {
+  position: relative; display: grid; grid-template-columns: 1fr auto; gap: 22px; align-items: center;
+  padding: 22px 24px 22px 22px; border-radius: 22px;
+  background: radial-gradient(120% 90% at 30% 0%, #34363d, #1c1d21 70%), #1c1d21;
+  box-shadow: inset 0 1px 0 #ffffff1a, inset 0 -3px 0 #00000059, 0 30px 60px -24px #000c;
+}
+.cam-screen { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 6px; background: #08090b; box-shadow: 0 0 0 3px #0d0e11, 0 0 0 4px #ffffff14; }
+.cam-screen img, .cam-screen video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam-empty { display: grid; place-items: center; height: 100%; margin: 0; font: 0.9rem var(--mono); color: #8d9099; }
+.cam-osd { position: absolute; inset: 8px 10px auto; display: flex; justify-content: space-between; font: 0.72rem var(--mono); color: #f4f5f7; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.cam-pad { position: relative; width: 92px; height: 92px; border-radius: 50%; background: #121316; box-shadow: inset 0 0 0 3px #2c2e34, inset 0 0 0 4px #000; }
+.cam-pad button { position: absolute; top: 50%; translate: 0 -50%; width: 32px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #c9ccd3; font-size: 0.7rem; }
+.cam-pad button:hover:not(:disabled), .cam-pad button:focus-visible { color: var(--accent); }
+.cam-pad button:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; }
+.cam-pad button:disabled { color: #50535b; cursor: default; }
+.pad-prev { left: 0; } .pad-next { right: 0; }
+.pad-ok { position: absolute; inset: 31px; border-radius: 50%; background: #2a2c32; box-shadow: inset 0 1px 0 #ffffff1f; pointer-events: none; }
+.cam-caption { margin: 0; min-height: 1.4em; text-align: center; color: var(--muted); font-size: 0.9rem; }
+
+.timeline { position: relative; display: grid; gap: 4px; padding: 10px 12px 12px; border-radius: 10px; background: #1d1d21; border: 1px solid var(--line); font: 0.7rem var(--mono); color: var(--muted); }
+.tl-ruler { display: flex; justify-content: space-between; margin-left: 40px; padding-bottom: 6px;
+  background: repeating-linear-gradient(90deg, #ffffff26 0 1px, #0000 1px 10%) bottom / 100% 5px no-repeat; }
+.tl-track { display: grid; grid-template-columns: 40px 1fr; align-items: stretch; height: 46px; }
+.tl-track + .tl-track { height: 30px; }
+.tl-label { display: grid; place-items: center start; }
+.tl-lane { position: relative; border-radius: 4px; background: #26262b; }
+.tl-clip { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: end; overflow: hidden; padding: 4px 6px; border-radius: 4px;
+  background: #3b5a8a center / cover; box-shadow: inset 0 0 0 1px #ffffff26; color: #fff; text-align: left; text-shadow: 0 1px 2px #000; }
+.tl-clip[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+.tl-clip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tl-empty { left: 3px; right: 3px; align-items: center; justify-content: center; background: none; box-shadow: none; border: 1px dashed #4a4a52; color: #8d9099; text-shadow: none; }
+.tl-wave { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; background: #2f5546;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, #0000 2px 4px); mask: repeating-linear-gradient(90deg, #000 0 2px, #0000 2px 4px); }
+.tl-head { position: absolute; top: 6px; bottom: 6px; width: 2px; background: #ff5f57; pointer-events: none; }
+.tl-head::before { content: ''; position: absolute; top: 0; left: -5px; border: 6px solid #0000; border-top-color: #ff5f57; }
+
+/* The intro: hidden until his camera lands here, then the screen powers on. */
+.sheet-image[data-cam='off'] .camera { opacity: 0; }
+.sheet-image[data-cam='off'] .timeline, .sheet-image[data-cam='off'] .cam-caption { opacity: 0; translate: 0 12px; }
+.sheet-image .timeline, .sheet-image .cam-caption { transition: opacity 0.5s 0.5s, translate 0.5s 0.5s; }
+.sheet-image[data-cam='on'] .cam-screen > :not(.cam-osd) { animation: cam-power 0.6s cubic-bezier(.2,.8,.2,1) 0.3s backwards; }
+@keyframes cam-power {
+  0% { transform: scale(1, 0.01); filter: brightness(4); }
+  45% { transform: scale(1, 0.01); filter: brightness(4); }
+  100% { transform: none; filter: none; }
 }
 .sheet-model {
   --bg: #303030; --fg: #e6e6e6; --muted: #a8a8a8; --accent: #f29b38;
@@ -602,6 +657,7 @@ button.layer-main:hover { background: rgb(255 255 255 / 0.04); }
   .artboard-info { display: grid; gap: 4px; padding-top: 10px; color: #bdbdbd; font-size: 14px; line-height: 1.45; }
   .artboard-info strong { color: var(--hi); }
   .sheet { grid-template-columns: 1fr; padding: 88px 20px 120px; align-items: start; }
+  .sheet-image { padding-bottom: calc(min(210px, 30vh) + 60px); } /* the timeline clears Louie */
   .device { width: 170px; }
   .contact-form, .case-inner, .timeline li { grid-template-columns: 1fr; }
   .about-intro { grid-template-columns: 1fr; }

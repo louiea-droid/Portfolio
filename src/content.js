@@ -47,11 +47,17 @@ export const guide = {
   // On the graphic page he waits at the side; this is what he says after you deselect a poster.
   graphicPick: "Click any poster and I'll walk over and tell you about it.",
   movePick: 'Click where you want me to go. Esc cancels.',
-  image: 'My photo and video work.',
+  image: 'My photo and video work. Flip through the photos on the camera, or play a clip from the timeline.',
   web: "Sites I've built. Open one to see how it works.",
   ui: 'How I plan screens before I build them.',
   contact: "That's the real me. Send a message if you'd like to work together.",
 }
+
+// The photo and video page: photos show on the camera's screen, videos sit on the timeline under it.
+// Files go in /public (paths start with '/'). Both stay as placeholders while empty.
+//   photos: [{ src: '/work/photo-1.jpg', alt: 'What is in the photo' }]
+//   videos: [{ src: '/work/clip-1.mp4', title: 'Sunday recap', poster: '/work/clip-1.jpg', length: 42 }]   length in seconds
+export const reel = { photos: [], videos: [] }
 
 // `chapter` places each project in the story. Optional media (files in /public, paths start with '/'):
 //   compare: { before: '/work/x-raw.jpg', after: '/work/x.jpg', alt: '...' }   before/after slider

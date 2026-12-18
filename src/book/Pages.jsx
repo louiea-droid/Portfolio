@@ -1,11 +1,12 @@
 // The six pages of the folder and what's on each. Each page is a full-screen sheet that
 // scrolls inside itself; Book turns them.
-import { chapters, projects, profile, process, stack, experience, about, quotes, model3d } from '../content.js'
+import { chapters, projects, profile, process, stack, experience, about, quotes, model3d, reel } from '../content.js'
 import { lazy, Suspense } from 'react'
 import { PAGES, roomSteps } from './book.js'
-import { ProjectCards, Contact, Compare } from '../work.jsx'
+import { ProjectCards, Contact } from '../work.jsx'
+import Camera from './Camera.jsx'
 import Studio from './Studio.jsx'
-import { EditorVisual, CodeVisual, DeviceVisual } from '../visuals.jsx'
+import { CodeVisual, DeviceVisual } from '../visuals.jsx'
 
 const Room = lazy(() => import('../room/Room.jsx'))
 const webgl2 = typeof document !== 'undefined' && !!document.createElement('canvas').getContext('webgl2')
@@ -37,12 +38,6 @@ function RoomUI({ step, onStep, active }) {
 const chapter = (id) => chapters.find((c) => c.id === id)
 const inChapter = (id) => projects.filter((p) => p.chapter === id)
 
-// The photo the grading sliders work on: the first photo project's image, else its "after" shot.
-const photo = (() => {
-  const p = inChapter('image').find((x) => x.image || x.compare)
-  return p ? { src: p.image ?? p.compare.after, alt: p.alt ?? p.compare?.alt } : null
-})()
-
 function Head({ id }) {
   const c = chapter(id)
   return (
@@ -58,15 +53,8 @@ function Body({ id, page, onOpen, room }) {
   switch (id) {
     case 'graphic':
       return <Studio head={<Head id={id} />} projects={inChapter(id)} onOpen={onOpen} active={PAGES[page] === 'graphic'} />
-    case 'image': {
-      const compare = inChapter('image').find((p) => p.compare)?.compare
-      return (
-        <>
-          <div className="sheet-text"><Head id={id} />{cards}{compare && <Compare {...compare} />}</div>
-          {photo && <div className="sheet-art"><EditorVisual {...photo} /></div>}
-        </>
-      )
-    }
+    case 'image':
+      return <><div className="sheet-text"><Head id={id} />{cards}</div><div className="sheet-art"><Camera {...reel} /></div></>
     case 'model':
       return (
         <>
