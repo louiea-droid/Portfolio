@@ -4,6 +4,7 @@ import { chapters, projects, profile, process, stack, experience, about, quotes,
 import { lazy, Suspense } from 'react'
 import { PAGES, roomSteps } from './book.js'
 import { ProjectCards, Contact, Compare } from '../work.jsx'
+import Studio from './Studio.jsx'
 import { EditorVisual, CodeVisual, DeviceVisual } from '../visuals.jsx'
 
 const Room = lazy(() => import('../room/Room.jsx'))
@@ -56,7 +57,7 @@ function Body({ id, page, onOpen, room }) {
   const cards = <ProjectCards list={inChapter(id)} onOpen={onOpen} />
   switch (id) {
     case 'graphic':
-      return <div className="sheet-text"><Head id={id} />{cards}</div>
+      return <Studio head={<Head id={id} />} projects={inChapter(id)} onOpen={onOpen} />
     case 'image': {
       const compare = inChapter('image').find((p) => p.compare)?.compare
       return (
@@ -127,7 +128,7 @@ export default function Pages({ page, delays = {}, onOpen, room, sheetRefs, clas
     <div className={`inside ${className}`}>
       {PAGES.map((id, i) => (
         <section key={id} id={`page-${id}`} aria-labelledby={`title-${id}`}
-          className={`sheet sheet-${id}${id === 'model' ? ' room' : ''}${i < page ? ' turned' : i > page ? ' below' : ''}`}
+          className={`sheet sheet-${id}${id === 'model' ? ' room' : id === 'graphic' ? ' studio-page' : ''}${i < page ? ' turned' : i > page ? ' below' : ''}`}
           style={{ zIndex: 100 - i, transitionDelay: `${delays[i] ?? 0}ms` }} inert={i !== page}
           ref={(el) => { if (sheetRefs && el) sheetRefs.current[i] = el }}>
           <Body id={id} page={page} onOpen={onOpen} room={room} />

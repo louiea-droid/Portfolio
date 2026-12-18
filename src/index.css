@@ -131,7 +131,7 @@ button, input, textarea { font: inherit; color: inherit; }
   font: 0.75rem var(--mono); color: rgb(236 238 243 / 0.6); transition: color 0.4s;
 }
 .crumb span { margin-left: 12px; }
-.crumb-graphic, .crumb-ui { color: rgb(20 25 36 / 0.6); }
+.crumb-ui { color: rgb(20 25 36 / 0.6); }
 
 /* ---------- The pixel guide and its dialog box ---------- */
 
@@ -150,6 +150,7 @@ button, input, textarea { font: inherit; color: inherit; }
   animation: say 0.2s steps(3);
 }
 @keyframes say { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+.bubble { font-variant-ligatures: none; } /* the pixel font's "fi" ligature reads as "A" */
 .bubble b { display: block; font-weight: 500; color: var(--brand); font-size: 13px; margin-bottom: 4px; }
 .choices { display: flex; gap: 18px; margin-top: 10px; }
 .choices[hidden] { display: none; }
@@ -178,10 +179,9 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 
 .sheet-graphic {
-  --bg: #f5f5f2; --fg: #1b1f27; --muted: #4c5260; --accent: #ff48b0;
-  --line: #1b1f27; --surface: #ffffff;
+  --bg: var(--ink); --fg: #e4e4e4; --muted: #a3a3a3; --accent: var(--brand);
+  --line: #3a3a3a; --surface: #2b2b2b;
 }
-.sheet-graphic :focus-visible { outline-color: var(--fg); }
 .sheet-image {
   --bg: #26262a; --fg: #ececee; --muted: #a3a3ab; --accent: #4f9dff;
   --line: #3c3c42; --surface: #323237;
@@ -333,6 +333,54 @@ html:has(.case[open]) { overflow: hidden; }
 
 .mark { font-family: var(--display); font-weight: 800; letter-spacing: -0.04em; fill: currentColor; }
 
+/* Graphic: a graphics editor window. Its chrome is decoration; the artboards and layers are the content. */
+.sheet.studio-page { display: block; padding: 52px 24px 24px; }
+.studio {
+  height: 100%; min-height: 520px; display: grid; grid-template-rows: auto auto 1fr; overflow: hidden;
+  background: #1e1e1e; border: 1px solid #000; border-radius: 10px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.6);
+  font: 12px/1.4 system-ui, sans-serif; color: #cfcfcf;
+}
+.studio svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.studio-menu { display: flex; align-items: center; gap: 16px; padding: 6px 12px; background: #2a2a2a; border-bottom: 1px solid #111; }
+.studio-logo { width: 18px; height: 18px; border-radius: 4px; background: linear-gradient(135deg, var(--brand), var(--brand-strong)); }
+.studio-options { display: flex; align-items: center; gap: 18px; padding: 6px 12px; background: #323232; border-bottom: 1px solid #111; color: #a8a8a8; }
+.studio-body { display: grid; grid-template-columns: 44px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.studio-tools { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; background: #323232; border-right: 1px solid #111; color: #bdbdbd; }
+.studio-tools > span { display: grid; place-items: center; width: 32px; height: 28px; border-radius: 4px; }
+.studio-tools > .on { background: #4a4a4a; color: #fff; }
+.swatches { position: relative; height: 40px !important; margin-top: 8px; }
+.swatches i { position: absolute; width: 18px; height: 18px; border: 1px solid #888; }
+.swatches i:first-child { left: 4px; top: 4px; background: var(--ink); z-index: 1; }
+.swatches i:last-child { left: 12px; top: 13px; background: #fff; }
+.studio-canvas { display: grid; grid-template-rows: auto 1fr; min-height: 0; background: #282828; }
+.studio-tab { justify-self: start; padding: 7px 14px; background: #383838; color: #e0e0e0; border-right: 1px solid #111; }
+.studio-doc { overflow: auto; padding: 32px 40px 140px; display: grid; gap: 32px; align-content: start; }
+.studio-head { display: grid; gap: 14px; max-width: 40rem; font: 400 1.0625rem/1.6 var(--body); }
+.artboards { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.artboard { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: #a8a8a8; text-align: left; cursor: pointer; font: inherit; }
+.artboard-art {
+  display: block; width: clamp(200px, 22vw, 320px); aspect-ratio: 4 / 5; overflow: hidden;
+  background: repeating-conic-gradient(#d9d9d9 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.6); outline: 1px solid transparent; transition: outline-color 0.15s;
+}
+.artboard-art img { width: 100%; height: 100%; object-fit: cover; }
+.artboard:hover .artboard-art, .artboard:focus-visible .artboard-art { outline-color: var(--brand); }
+.studio-panels { display: grid; grid-template-rows: auto 1fr; background: #323232; border-left: 1px solid #111; min-height: 0; overflow: auto; }
+.panel-tabs { display: flex; gap: 14px; padding: 7px 10px; background: #2a2a2a; border-bottom: 1px solid #111; color: #8f8f8f; }
+.panel-tabs b { color: #e6e6e6; font-weight: 600; }
+.layers { list-style: none; margin: 0; padding: 0; }
+.layers li > button, .layer-bg { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 10px; border: 0; border-bottom: 1px solid #262626; background: none; color: #d6d6d6; font: inherit; text-align: left; }
+.layers li > button { cursor: pointer; background: rgb(139 156 255 / 0.16); }
+.layers li > button:hover { background: rgb(139 156 255 / 0.26); }
+.layer-thumb { flex: none; width: 28px; height: 34px; border: 1px solid #555; background: repeating-conic-gradient(#d9d9d9 0 25%, #fff 0 50%) 0 0 / 6px 6px; overflow: hidden; }
+.layer-thumb.white { background: #fff; }
+.layer-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.layer-text { display: grid; min-width: 0; }
+.layer-text strong { font-weight: 600; color: #f0f0f0; }
+.layer-text span { color: #9a9a9a; }
+.layer-bg { color: #9a9a9a; }
+.properties p:not(.panel-tabs) { padding: 10px; color: #bdbdbd; }
+
 /* Photo + video: the photo and its grade sliders */
 .editor { display: grid; gap: 20px; justify-items: center; }
 .editor-photo { width: min(100%, 560px); border-radius: 8px; }
@@ -418,6 +466,13 @@ html:has(.case[open]) { overflow: hidden; }
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 720px) {
+  .sheet.studio-page { padding: 56px 8px 8px; }
+  .studio-options, .studio-tools, .studio-panels { display: none; }
+  .studio-menu { overflow: hidden; }
+  .studio-body { grid-template-columns: minmax(0, 1fr); }
+  .artboard { width: min(100%, 320px); }
+  .artboard-art { width: 100%; }
+  .studio-doc { padding: 20px 16px 160px; }
   .sheet { grid-template-columns: 1fr; padding: 88px 20px 120px; align-items: start; }
   .device { width: 170px; }
   .contact-form, .case-inner, .timeline li { grid-template-columns: 1fr; }
