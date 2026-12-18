@@ -53,3 +53,15 @@ assert.deepEqual(roomSteps(m), [
   { focus: -1, explode: 0, text: 'O' },
 ])
 console.log('book navigation: ok')
+
+import { SPRITE } from '../src/guide/sprite.js'
+assert.equal(SPRITE.w, 32)
+for (const [name, rows] of Object.entries(SPRITE.frames)) {
+  assert.equal(rows.length, 65, `${name} height`)
+  for (const r of rows) {
+    assert.equal(r.length, 32, `${name} row width`)
+    for (const ch of r) assert.ok(ch === '.' || SPRITE.palette[ch], `${name}: unknown pixel ${ch}`)
+  }
+}
+assert.deepEqual(Object.keys(SPRITE.frames).sort(), ['idle', 'stepL', 'stepR', 'wave'])
+console.log('sprite: ok')
