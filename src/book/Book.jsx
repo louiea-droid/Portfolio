@@ -196,7 +196,8 @@ export default function Book({ onTurn }) {
   const text = !talking || phase !== 'open' ? null : inRoom ? STEPS[pos.step].text : guide[PAGES[page]]
   const choices = [
     ...(page > 0 || pos.step > 0 ? ['back'] : []),
-    page === PAGES.length - 1 ? 'close' : 'next',
+    ...(page < PAGES.length - 1 ? ['next'] : []),
+    'close', // always shown, so there's a visible way back to the cover
   ]
 
   return (
