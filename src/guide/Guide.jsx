@@ -45,14 +45,14 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef }
 
   // A layout effect, so the api exists before Book's own layout effect reads it.
   useLayoutEffect(() => {
-    draw(canvas.current, 'idle')
+    draw(canvas.current, 'idle1')
     const player = createPlayer(canvas.current, reduce())
     if (apiRef) apiRef.current = { el: el.current, canvas: canvas.current, player }
     return player.stop
   }, [apiRef])
 
   return (
-    <div className={`guide${text ? ' idle' : ''}`} ref={el}>
+    <div className="guide" ref={el}>
       <canvas ref={canvas} role="img" aria-label="Louie, pixel guide" />
       <div role="status">
         {text && <Bubble key={tag + text} text={text} tag={tag} choices={choices} onChoice={onChoice} />}

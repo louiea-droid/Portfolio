@@ -88,7 +88,7 @@ export default function Book({ onTurn }) {
     const { stage, book, inside, guide: g } = els()
     ring.current = { el: ringRef.current, ...createRing(ringRef.current) }
     book.style.transform = restTransform(book)
-    if (start.work) stage.style.visibility = 'hidden'
+    if (start.work) { stage.style.visibility = 'hidden'; g.player.idle() }
     else { inside.style.visibility = 'hidden'; g.el.style.display = 'none' }
     return () => ring.current.stop()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,7 +105,11 @@ export default function Book({ onTurn }) {
     if (busy.current) return
     if (next.close) return closeFile()
     const from = pos.page
-    if (next.page === from) return setPos(next)
+    if (next.page === from) {
+      if (next.step === pos.step) return guideApi.current?.player.shock() // nowhere to go
+      guideApi.current?.player.think() // the next step of the 3D tour
+      return setPos(next)
+    }
     const order = turnOrder(from, next.page)
     const gap = order.at(-1).delay
     const r = reduce()
@@ -118,8 +122,11 @@ export default function Book({ onTurn }) {
     const g = guideApi.current
     g?.el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-46px)', offset: 0.4 }, { transform: 'translateY(0)' }],
       { duration: r ? 1 : 700 + gap, easing: 'cubic-bezier(.3,.7,.4,1)' })
-    g?.player.walk(2 + order.length)
-    setTimeout(() => { g?.player.wave(); setTalking(true) }, r ? 0 : 950 + gap)
+    // He jumps with the page; skipping several pages, he runs.
+    g?.player.face(false)
+    if (order.length > 1) g?.player.run(2 + order.length)
+    else g?.player.jump((700 + gap) / 5)
+    setTimeout(() => { g?.player.point(); setTalking(true) }, r ? 0 : 950 + gap)
     setTimeout(() => {
       busy.current = false
       document.getElementById(`title-${PAGES[next.page]}`)?.focus({ preventScroll: true })
@@ -130,7 +137,9 @@ export default function Book({ onTurn }) {
   // Keys, wheel and swipe. Re-bound on each render so they see the current page.
   useEffect(() => {
     const modal = () => document.querySelector('dialog[open]')
+    const poke = () => guideApi.current?.player.poke()
     const onKey = (e) => {
+      poke()
       if (phase === 'opening' && e.key === 'Escape') return opening.current?.skip()
       if (modal() || ownsKey(e.target, e.key)) return
       if (phase === 'closed') {
@@ -143,12 +152,14 @@ export default function Book({ onTurn }) {
       else if (e.key === 'Escape') step(0)
     }
     const onWheel = (e) => {
+      poke()
       if (modal() || e.target.closest?.('.parts')) return
       const d = gate(performance.now(), e.deltaY, e.deltaX)
       if (phase === 'closed') { if (d > 0) openFile(); return }
       if (d && phase === 'open' && !busy.current && atEdge(sheets.current[pos.page], d)) step(d)
     }
     const onTouchStart = (e) => {
+      poke()
       const t = e.touches[0]
       touch.current = e.target.closest?.('.room canvas, .parts') ? null : { x: t.clientX, y: t.clientY }
     }
@@ -167,7 +178,9 @@ export default function Book({ onTurn }) {
       move(jump(h.page), false)
       setOpen(projects.find((p) => p.id === h.work) ?? null)
     }
-    const onPointer = () => { if (phase === 'opening') opening.current?.skip() }
+    const onPointer = () => { poke(); if (phase === 'opening') opening.current?.skip() }
+    const onDance = () => { if (phase === 'open') guideApi.current?.player.dance() }
+    addEventListener('guide:dance', onDance)
     addEventListener('pointerdown', onPointer)
     addEventListener('keydown', onKey)
     // Not passive: a passive listener runs after Chrome has already scrolled, so the notch that
@@ -179,6 +192,7 @@ export default function Book({ onTurn }) {
     addEventListener('hashchange', onHistory)
     return () => {
       removeEventListener('pointerdown', onPointer)
+      removeEventListener('guide:dance', onDance)
       removeEventListener('keydown', onKey)
       removeEventListener('wheel', onWheel)
       removeEventListener('touchstart', onTouchStart)

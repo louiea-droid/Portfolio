@@ -55,15 +55,23 @@ assert.deepEqual(roomSteps(m), [
 console.log('book navigation: ok')
 
 import { SPRITE } from '../src/guide/sprite.js'
-assert.equal(SPRITE.w, 32)
+assert.equal(SPRITE.w, 60)
+assert.equal(SPRITE.h, 72)
 for (const [name, rows] of Object.entries(SPRITE.frames)) {
-  assert.equal(rows.length, 65, `${name} height`)
+  assert.equal(rows.length, SPRITE.h, `${name} height`)
   for (const r of rows) {
-    assert.equal(r.length, 32, `${name} row width`)
+    assert.equal(r.length, SPRITE.w, `${name} row width`)
     for (const ch of r) assert.ok(ch === '.' || SPRITE.palette[ch], `${name}: unknown pixel ${ch}`)
   }
+  assert.ok(rows.join('').replaceAll('.', '').length > 300, `${name} is nearly empty`)
 }
-assert.deepEqual(Object.keys(SPRITE.frames).sort(), ['idle', 'stepL', 'stepR', 'wave'])
+// Every move from the owner's first sheet, plus the portal entry from the second.
+const MOVES = { walk: 7, run: 5, idle: 4, point: 4, dance: 6, jump: 5, crouch: 3, sit: 3, wave: 3, salute: 3, think: 3, shock: 3, fall: 3, pose: 3, portal: 3 }
+assert.deepEqual(Object.keys(SPRITE.moves).sort(), Object.keys(MOVES).sort())
+for (const [move, n] of Object.entries(MOVES)) {
+  assert.equal(SPRITE.moves[move].length, n, `${move} frame count`)
+  for (const f of SPRITE.moves[move]) assert.ok(SPRITE.frames[f], `${move}: missing frame ${f}`)
+}
 console.log('sprite: ok')
 
 // content: a guide line for every page except the room (which talks through its tour), and a full tour
