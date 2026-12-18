@@ -1,13 +1,13 @@
 // The pixel guide in the bottom-left corner and its RPG-style dialog box.
 // The dialog's choices are the only navigation on screen. Clicking or right-clicking him opens
-// a small menu of things he can do (dance, jump, ...). Book can walk him around (data-flip puts
+// a small menu of things he can do (dance, jump, ...); right-clicking anywhere else runs him there (Book). Book can walk him around (data-flip puts
 // his dialog box on his left).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPlayer, draw } from './player.js'
 
 const LABELS = { back: 'Back', next: 'Next', close: 'Close file' }
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const ACTIONS = [['wave', 'Wave'], ['dance', 'Dance'], ['hop', 'Jump'], ['sprint', 'Run'], ['pose', 'Strike a pose'],
+const ACTIONS = [['wave', 'Wave'], ['dance', 'Dance'], ['hop', 'Jump'], ['pose', 'Strike a pose'],
   ['think', 'Think'], ['salute', 'Salute'], ['point', 'Point'], ['tumble', 'Fall over'], ['sit', 'Sit down']]
 
 // The actions menu. Arrow keys move, Escape closes (both kept from Book's page keys).
@@ -37,8 +37,9 @@ function Actions({ edge, onPick, onClose }) {
 }
 
 // One line of dialog. Keyed by its text in Guide, so a new line starts typing from zero.
-function Bubble({ text, tag, choices, onChoice }) {
-  const [n, setN] = useState(() => (reduce() ? text.length : 0))
+// instant: show the whole line at once (project info is read, not watched).
+function Bubble({ text, tag, choices, onChoice, instant }) {
+  const [n, setN] = useState(() => (instant || reduce() ? text.length : 0))
   const done = n >= text.length
   const box = useRef(null)
 
@@ -69,7 +70,7 @@ function Bubble({ text, tag, choices, onChoice }) {
 
 // text: the line to type, or null while the guide is mid-hop (the box hides).
 // apiRef.current = { el, canvas, player } so Book can make the guide hop and walk.
-export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef }) {
+export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, instant = false }) {
   const el = useRef(null)
   const canvas = useRef(null)
   const me = useRef(null)
@@ -96,7 +97,7 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef }
       </button>
       {menu && <Actions edge={menu === 'edge'} onClose={close} onPick={(id) => { setMenu(null); player.current[id]() }} />}
       <div role="status">
-        {text && <Bubble key={tag + text} text={text} tag={tag} choices={choices} onChoice={onChoice} />}
+        {text && <Bubble key={tag + text} text={text} tag={tag} choices={choices} onChoice={onChoice} instant={instant} />}
       </div>
     </div>
   )

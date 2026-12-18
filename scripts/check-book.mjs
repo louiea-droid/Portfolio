@@ -65,6 +65,13 @@ assert.equal(besideArt({ left: 500, right: 800, top: 300, bottom: 900 }, G, 1366
 assert.equal(besideArt({ left: 500, right: 800, top: 0, bottom: 100 }, G, 1366, 768, 360).y, 64 + 210 - 734)
 // no room either side: right of the art, bubble back over it
 assert.deepEqual(besideArt({ left: 100, right: 1000, top: 300, bottom: 700 }, G, 1100, 768, 360), { x: 960, y: -34, flip: true })
+// runTo: right-click a spot and he runs there, feet on the spot, kept on screen
+const { runTo } = await import('../src/book/book.js')
+assert.deepEqual(runTo(600, 500, G, 1366, 768, 360), { x: 512.5, y: -234, flip: false })
+// below the floor: he stays on it; near the right edge: box opens left, frame stays on screen
+assert.deepEqual(runTo(1350, 760, G, 1366, 768, 360), { x: 1226, y: 0, flip: true })
+// at the very top: his head stays under the 64px margin; at the left edge his frame may hang off a fifth
+assert.deepEqual(runTo(0, 0, G, 1366, 768, 360), { x: -35, y: 64 + 210 - 734, flip: false })
 console.log('book navigation: ok')
 
 import { SPRITE } from '../src/guide/sprite.js'

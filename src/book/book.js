@@ -85,3 +85,13 @@ export function besideArt(art, g, vw, vh, bubble, { floor = 34, top = 64, gap = 
   if (fitsLeft) return { x: left, y, flip: true }
   return { x: Math.min(right, vw - g.w * 0.8), y, flip: true }
 }
+
+// Where he runs to when the visitor right-clicks (cx, cy): feet on the spot, centred on it,
+// his head under the top margin, his frame on screen (it may hang off by a fifth, he fills its
+// middle). Returns translate offsets from his corner and whether his box opens to the left.
+export function runTo(cx, cy, g, vw, vh, bubble, { floor = 34, top = 64, gap = 8 } = {}) {
+  const ground = vh - floor
+  const x = Math.min(vw - g.w * 0.8, Math.max(-g.w * 0.2, cx - g.w / 2))
+  const y = Math.min(0, Math.max(top + g.h - ground, cy - ground))
+  return { x, y, flip: x + g.w * 0.8 + bubble > vw - gap }
+}

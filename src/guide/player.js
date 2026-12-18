@@ -94,7 +94,6 @@ export function createPlayer(canvas, reduce) {
     jump: (ms = 140) => play(M.jump, ms),
     // The actions menu (right-click him): each plays once, then back to idle.
     hop: () => once(M.jump, 130),
-    sprint: () => once(M.run, 80, 3),
     pose: () => once(M.pose.flatMap((f) => [f, f, f, f]), 140),
     tumble: () => once([...M.fall, M.fall.at(-1), M.fall.at(-1), ...[...M.crouch].reverse()], 130),
     sit: () => play(M.sit, 160).then((ok) => { if (ok) { sitting = true; last = performance.now() } return ok }),

@@ -2,7 +2,7 @@
 // dialog drives them, and every input that opens, turns or closes it (dialog, keys, wheel, swipe, history).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { chapters, guide, model3d, projects } from '../content.js'
-import { PAGES, ROOM, go, jump, turnOrder, fromHash, hashFor, createWheelGate, atEdge, swipeDir, roomSteps, besideArt } from './book.js'
+import { PAGES, ROOM, go, jump, turnOrder, fromHash, hashFor, createWheelGate, atEdge, swipeDir, roomSteps, besideArt, runTo } from './book.js'
 import Pages from './Pages.jsx'
 import Cover from './Cover.jsx'
 import { createRing } from './ring.js'
@@ -53,21 +53,24 @@ export default function Book({ onTurn }) {
 
   // Walk him to `to` ({ x, y, flip }), then face left or right. Uses the CSS translate property,
   // so it adds to the transforms the opening and the page hops animate. False if cut short.
-  async function walkGuide(to, faceLeft = false) {
+  async function walkGuide(to, faceLeft = false, run = false) {
     const g = guideApi.current
     if (!g) return false
     const [fx = 0, fy = 0] = getComputedStyle(g.el).translate.split(' ').map((v) => parseFloat(v) || 0)
     walking.current?.cancel()
     at.current = to
     g.el.toggleAttribute('data-flip', !!to.flip)
+    // High up the screen his box would leave the top edge, so it hangs down from him instead.
+    g.el.toggleAttribute('data-high', innerHeight - 34 + to.y - g.el.offsetHeight < innerHeight * 0.4)
     g.el.style.translate = `${to.x}px ${to.y}px`
     const d = Math.hypot(to.x - fx, to.y - fy)
     if (d < 2 || reduce()) { g.player.face(faceLeft); return true }
-    const ms = Math.min(1800, Math.max(400, d * 2.4))
+    const ms = run ? Math.min(1100, Math.max(300, d * 1.1)) : Math.min(1800, Math.max(400, d * 2.4))
     const a = g.el.animate([{ translate: `${fx}px ${fy}px` }, { translate: `${to.x}px ${to.y}px` }], { duration: ms, easing: 'cubic-bezier(.4,0,.6,1)' })
     walking.current = a
     g.player.face(to.x < fx)
-    g.player.walk(Math.ceil(ms / 630))
+    if (run) g.player.run(Math.ceil(ms / 400))
+    else g.player.walk(Math.ceil(ms / 630))
     try { await a.finished } catch { return false }
     g.player.face(faceLeft)
     return true
@@ -238,7 +241,7 @@ export default function Book({ onTurn }) {
         return toSide()
       }
       const p = projects.find((x) => x.id === d.id)
-      setSpot({ tag: `Louie, about ${d.label}`, text: `${p.title}, ${p.year}. ${p.details ?? p.summary}${p.role ? ` My role: ${p.role}.` : ''}` })
+      setSpot({ info: true, tag: `Louie, about ${d.label}`, text: `${p.title}, ${p.year}. ${p.details ?? p.summary}${p.role ? ` My role: ${p.role}.` : ''}` })
       if (narrow()) return g.player.point()
       setTalking(false)
       const to = besideArt(d.rect, { w: g.el.offsetWidth, h: g.el.offsetHeight }, innerWidth, innerHeight, Math.min(360, innerWidth * 0.4))
@@ -247,6 +250,17 @@ export default function Book({ onTurn }) {
       g.player.point()
     }
     addEventListener('guide:present', onPresent)
+    // Right-click anywhere in the open file: he runs there. Not on phones (long-press), not on
+    // him (his own menu), and links and form fields keep the browser's menu.
+    const onRunHere = async (e) => {
+      if (phase !== 'open' || busy.current || narrow() || modal()) return
+      if (e.target.closest?.('.guide, a, input, textarea, select, [contenteditable]')) return
+      e.preventDefault()
+      const g = guideApi.current
+      const to = runTo(e.clientX, e.clientY, { w: g.el.offsetWidth, h: g.el.offsetHeight }, innerWidth, innerHeight, Math.min(360, innerWidth * 0.4))
+      if (await walkGuide(to, to.x + g.el.offsetWidth / 2 > e.clientX, true)) g.player.idle()
+    }
+    addEventListener('contextmenu', onRunHere)
     addEventListener('guide:dance', onDance)
     addEventListener('pointerdown', onPointer)
     addEventListener('keydown', onKey)
@@ -261,6 +275,7 @@ export default function Book({ onTurn }) {
       removeEventListener('pointerdown', onPointer)
       removeEventListener('guide:dance', onDance)
       removeEventListener('guide:present', onPresent)
+      removeEventListener('contextmenu', onRunHere)
       removeEventListener('keydown', onKey)
       removeEventListener('wheel', onWheel)
       removeEventListener('touchstart', onTouchStart)
@@ -290,7 +305,7 @@ export default function Book({ onTurn }) {
         C:\ Louie Apolinario \ {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
       </p>
       <Guide text={text} tag={inRoom ? `Louie, step ${pos.step + 1} of ${STEPS.length}` : said?.tag ?? 'Louie'}
-        choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'next' ? 1 : 0)} apiRef={guideApi} />
+        choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'next' ? 1 : 0)} apiRef={guideApi} instant={!!said?.info} />
     </>
   )
 }
