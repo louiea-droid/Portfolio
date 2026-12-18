@@ -10,12 +10,18 @@ export function ProjectCards({ list, onOpen }) {
     <ul className="cards">
       {list.map((p) => (
         <li key={p.id}>
-          <button className="card" onClick={() => onOpen(p)} aria-haspopup="dialog">
-            {p.image && <img className="media" src={p.image} alt={p.alt ?? ''} loading="lazy" />}
-            <span className="card-name">{p.name}<span>{p.year}</span></span>
-            <strong>{p.title}</strong>
-            <span>{p.summary}</span>
-          </button>
+          {/* Without onOpen (the case-study popup is off) a card is plain text. */}
+          {(() => {
+            const inner = <>
+              {p.image && <img className="media" src={p.image} alt={p.alt ?? ''} loading="lazy" />}
+              <span className="card-name">{p.name}<span>{p.year}</span></span>
+              <strong>{p.title}</strong>
+              <span>{p.summary}</span>
+            </>
+            return onOpen
+              ? <button className="card" onClick={() => onOpen(p)} aria-haspopup="dialog">{inner}</button>
+              : <div className="card">{inner}</div>
+          })()}
         </li>
       ))}
     </ul>

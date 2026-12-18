@@ -1,14 +1,13 @@
 // The folder: the cover on the desk, six sheets inside that turn in 3D, the pixel guide whose
 // dialog drives them, and every input that opens, turns or closes it (dialog, keys, wheel, swipe, history).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { chapters, projects, guide, model3d } from '../content.js'
+import { chapters, guide, model3d } from '../content.js'
 import { PAGES, ROOM, go, jump, turnOrder, fromHash, hashFor, createWheelGate, atEdge, swipeDir, roomSteps } from './book.js'
 import Pages from './Pages.jsx'
 import Cover from './Cover.jsx'
 import { createRing } from './ring.js'
 import { playOpening, playClosing, restTransform } from './opening.js'
 import Guide from '../guide/Guide.jsx'
-import { CaseDialog } from '../work.jsx'
 
 const STEPS = roomSteps(model3d)
 const TURN = 1250
@@ -20,12 +19,12 @@ const ownsKey = (t, key) => t.closest?.('input, textarea, select, [contenteditab
 
 // phase: closed (the cover) → opening → open → closing → closed.
 // Every visit starts at the cover, so the portal always plays; a page link (#web) opens onto that page.
-// Only a project link (#work/<id>) skips straight in, with its case study open.
+// Only a project link (#work/<id>) skips straight in, onto that project's page.
+// The case-study popup (CaseDialog in work.jsx) is switched off for now at the owner's request.
 export default function Book({ onTurn }) {
   const [start] = useState(() => fromHash(location.hash))
   const [phase, setPhase] = useState(start.work ? 'open' : 'closed')
   const [pos, setPos] = useState({ page: Math.max(0, start.page), step: 0 })
-  const [open, setOpen] = useState(() => projects.find((p) => p.id === start.work) ?? null)
   const [talking, setTalking] = useState(true)
   const [delays, setDelays] = useState({})
   const [gate] = useState(createWheelGate)
@@ -73,7 +72,6 @@ export default function Book({ onTurn }) {
     busy.current = true
     setPhase('closing')
     setTalking(false)
-    setOpen(null)
     await playClosing(els(), { reduce: reduce() })
     history.pushState(null, '', location.pathname + location.search)
     setDelays({})
@@ -176,7 +174,6 @@ export default function Book({ onTurn }) {
       if (h.page < 0) return closeFile()
       if (phase === 'closed') return openFile()
       move(jump(h.page), false)
-      setOpen(projects.find((p) => p.id === h.work) ?? null)
     }
     const onPointer = () => { poke(); if (phase === 'opening') opening.current?.skip() }
     const onDance = () => { if (phase === 'open') guideApi.current?.player.dance() }
@@ -202,11 +199,6 @@ export default function Book({ onTurn }) {
     }
   })
 
-  // A case study owns the hash while it's open; closing it gives the hash back to the page.
-  useEffect(() => {
-    if (open) history.replaceState(null, '', `#work/${open.id}`)
-    else if (location.hash.startsWith('#work/')) history.replaceState(null, '', hashFor(pos.page))
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { page } = pos
   const inRoom = page === ROOM
@@ -220,14 +212,13 @@ export default function Book({ onTurn }) {
   return (
     <>
       <Cover stageRef={stageRef} bookRef={bookRef} coverRef={coverRef} photoRef={photoRef} ringRef={ringRef} onOpen={openFile} hint={phase === 'closed'} />
-      <Pages page={page} delays={delays} onOpen={setOpen} room={{ step: pos.step, active: inRoom && phase === 'open', onStep: (n) => move({ page: ROOM, step: n }) }} sheetRefs={sheets}
+      <Pages page={page} delays={delays} room={{ step: pos.step, active: inRoom && phase === 'open', onStep: (n) => move({ page: ROOM, step: n }) }} sheetRefs={sheets}
         className={inRoom ? 'dark' : ''} />
       <p className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`}>
         C:\ Louie Apolinario \ {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
       </p>
       <Guide text={text} tag={inRoom ? `Louie, step ${pos.step + 1} of ${STEPS.length}` : 'Louie'}
         choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'next' ? 1 : 0)} apiRef={guideApi} />
-      {open && <CaseDialog project={open} onChange={setOpen} onClose={() => setOpen(null)} />}
     </>
   )
 }

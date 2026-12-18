@@ -57,7 +57,7 @@ function Body({ id, page, onOpen, room }) {
   const cards = <ProjectCards list={inChapter(id)} onOpen={onOpen} />
   switch (id) {
     case 'graphic':
-      return <Studio head={<Head id={id} />} projects={inChapter(id)} onOpen={onOpen} />
+      return <Studio head={<Head id={id} />} projects={inChapter(id)} onOpen={onOpen} active={PAGES[page] === 'graphic'} />
     case 'image': {
       const compare = inChapter('image').find((p) => p.compare)?.compare
       return (
