@@ -52,6 +52,19 @@ assert.deepEqual(roomSteps(m), [
   { focus: 0, explode: 1, text: 'Floss body.' }, { focus: 1, explode: 1, text: 'Top. Holds the spool.' },
   { focus: -1, explode: 0, text: 'O' },
 ])
+// besideArt: where the guide stands to present an artwork (offsets from his corner, feet at vh - 34)
+const { besideArt } = await import('../src/book/book.js')
+const G = { w: 175, h: 210 }
+// room on the right: stands there, bubble opens to the right
+assert.deepEqual(besideArt({ left: 500, right: 800, top: 300, bottom: 700 }, G, 1366, 768, 360), { x: 765, y: -34, flip: false })
+// no room for the bubble on the right: stands on the left, bubble opens left
+assert.deepEqual(besideArt({ left: 900, right: 1300, top: 300, bottom: 700 }, G, 1366, 768, 360), { x: 760, y: -34, flip: true })
+// art reaching below the floor: he stays on the floor
+assert.equal(besideArt({ left: 500, right: 800, top: 300, bottom: 900 }, G, 1366, 768, 360).y, 0)
+// art high up: he climbs only until his head would leave the top margin (64px)
+assert.equal(besideArt({ left: 500, right: 800, top: 0, bottom: 100 }, G, 1366, 768, 360).y, 64 + 210 - 734)
+// no room either side: right of the art, bubble back over it
+assert.deepEqual(besideArt({ left: 100, right: 1000, top: 300, bottom: 700 }, G, 1100, 768, 360), { x: 960, y: -34, flip: true })
 console.log('book navigation: ok')
 
 import { SPRITE } from '../src/guide/sprite.js'

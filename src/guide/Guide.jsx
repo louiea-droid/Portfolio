@@ -1,10 +1,40 @@
 // The pixel guide in the bottom-left corner and its RPG-style dialog box.
-// The dialog's choices are the only navigation on screen.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+// The dialog's choices are the only navigation on screen. Clicking or right-clicking him opens
+// a small menu of things he can do (dance, jump, ...). Book can walk him around (data-flip puts
+// his dialog box on his left).
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPlayer, draw } from './player.js'
 
 const LABELS = { back: 'Back', next: 'Next', close: 'Close file' }
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const ACTIONS = [['wave', 'Wave'], ['dance', 'Dance'], ['hop', 'Jump'], ['sprint', 'Run'], ['pose', 'Strike a pose'],
+  ['think', 'Think'], ['salute', 'Salute'], ['point', 'Point'], ['tumble', 'Fall over'], ['sit', 'Sit down']]
+
+// The actions menu. Arrow keys move, Escape closes (both kept from Book's page keys).
+function Actions({ edge, onPick, onClose }) {
+  const box = useRef(null)
+  useEffect(() => {
+    box.current.querySelector('button')?.focus({ preventScroll: true })
+    const away = (e) => { if (!box.current?.parentElement.contains(e.target)) onClose() }
+    addEventListener('pointerdown', away)
+    return () => removeEventListener('pointerdown', away)
+  }, [onClose])
+  const onKey = (e) => {
+    const items = [...box.current.querySelectorAll('button')]
+    const i = items.indexOf(document.activeElement)
+    if (e.key === 'Escape') { e.stopPropagation(); onClose(true) }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      e.stopPropagation()
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus()
+    } else if (e.key.startsWith('Arrow')) e.stopPropagation()
+  }
+  return (
+    <div className={`guide-menu${edge ? ' edge' : ''}`} id="guide-actions" ref={box} onKeyDown={onKey}>
+      {ACTIONS.map(([id, label]) => <button key={id} type="button" onClick={() => onPick(id)}>{label}</button>)}
+    </div>
+  )
+}
 
 // One line of dialog. Keyed by its text in Guide, so a new line starts typing from zero.
 function Bubble({ text, tag, choices, onChoice }) {
@@ -42,18 +72,29 @@ function Bubble({ text, tag, choices, onChoice }) {
 export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef }) {
   const el = useRef(null)
   const canvas = useRef(null)
+  const me = useRef(null)
+  const player = useRef(null)
+  const [menu, setMenu] = useState(null) // null, or 'edge' when he's too near the left edge for the menu to open on his left
+  const openMenu = () => setMenu(el.current.getBoundingClientRect().left < 220 ? 'edge' : 'side')
+  const close = useCallback((refocus) => { setMenu(null); if (refocus === true) me.current?.focus() }, [])
 
   // A layout effect, so the api exists before Book's own layout effect reads it.
   useLayoutEffect(() => {
     draw(canvas.current, 'idle1')
-    const player = createPlayer(canvas.current, reduce())
-    if (apiRef) apiRef.current = { el: el.current, canvas: canvas.current, player }
-    return player.stop
+    const p = createPlayer(canvas.current, reduce())
+    player.current = p
+    if (apiRef) apiRef.current = { el: el.current, canvas: canvas.current, player: p }
+    return p.stop
   }, [apiRef])
 
   return (
     <div className="guide" ref={el}>
-      <canvas ref={canvas} role="img" aria-label="Louie, pixel guide" />
+      <button type="button" className="guide-me" ref={me} aria-label="Louie, pixel guide: things he can do"
+        aria-expanded={!!menu} aria-controls="guide-actions"
+        onClick={() => (menu ? setMenu(null) : openMenu())} onContextMenu={(e) => { e.preventDefault(); openMenu() }}>
+        <canvas ref={canvas} />
+      </button>
+      {menu && <Actions edge={menu === 'edge'} onClose={close} onPick={(id) => { setMenu(null); player.current[id]() }} />}
       <div role="status">
         {text && <Bubble key={tag + text} text={text} tag={tag} choices={choices} onChoice={onChoice} />}
       </div>

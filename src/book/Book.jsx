@@ -1,8 +1,8 @@
 // The folder: the cover on the desk, six sheets inside that turn in 3D, the pixel guide whose
 // dialog drives them, and every input that opens, turns or closes it (dialog, keys, wheel, swipe, history).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { chapters, guide, model3d } from '../content.js'
-import { PAGES, ROOM, go, jump, turnOrder, fromHash, hashFor, createWheelGate, atEdge, swipeDir, roomSteps } from './book.js'
+import { chapters, guide, model3d, projects } from '../content.js'
+import { PAGES, ROOM, go, jump, turnOrder, fromHash, hashFor, createWheelGate, atEdge, swipeDir, roomSteps, besideArt } from './book.js'
 import Pages from './Pages.jsx'
 import Cover from './Cover.jsx'
 import { createRing } from './ring.js'
@@ -39,11 +39,49 @@ export default function Book({ onTurn }) {
   const ringRef = useRef(null)
   const ring = useRef(null)
   const opening = useRef(null)
+  // On the graphic page the guide waits at the side and walks over to whatever artwork is
+  // selected (Studio sends 'guide:present'). spot = what he says there; at = where he stands
+  // (translate offsets from his corner), walking = the walk in progress.
+  const [spot, setSpot] = useState(null)
+  const at = useRef({ x: 0, y: 0 })
+  const walking = useRef(null)
 
   const els = () => ({
     stage: stageRef.current, book: bookRef.current, cover: coverRef.current, photo: photoRef.current,
     ring: ring.current, inside: document.querySelector('.inside'), guide: guideApi.current,
   })
+
+  // Walk him to `to` ({ x, y, flip }), then face left or right. Uses the CSS translate property,
+  // so it adds to the transforms the opening and the page hops animate. False if cut short.
+  async function walkGuide(to, faceLeft = false) {
+    const g = guideApi.current
+    if (!g) return false
+    const [fx = 0, fy = 0] = getComputedStyle(g.el).translate.split(' ').map((v) => parseFloat(v) || 0)
+    walking.current?.cancel()
+    at.current = to
+    g.el.toggleAttribute('data-flip', !!to.flip)
+    g.el.style.translate = `${to.x}px ${to.y}px`
+    const d = Math.hypot(to.x - fx, to.y - fy)
+    if (d < 2 || reduce()) { g.player.face(faceLeft); return true }
+    const ms = Math.min(1800, Math.max(400, d * 2.4))
+    const a = g.el.animate([{ translate: `${fx}px ${fy}px` }, { translate: `${to.x}px ${to.y}px` }], { duration: ms, easing: 'cubic-bezier(.4,0,.6,1)' })
+    walking.current = a
+    g.player.face(to.x < fx)
+    g.player.walk(Math.ceil(ms / 630))
+    try { await a.finished } catch { return false }
+    g.player.face(faceLeft)
+    return true
+  }
+  const narrow = () => matchMedia('(max-width: 720px)').matches
+  // His waiting spot on the graphic page: the right edge, facing the canvas, box on his left.
+  const sideSpot = () => ({ x: innerWidth - guideApi.current.el.offsetWidth * 0.8, y: 0, flip: true })
+  const toSide = async () => {
+    if (narrow()) return true
+    const ok = await walkGuide(sideSpot(), true)
+    if (ok) guideApi.current?.player.idle()
+    return ok
+  }
+  const home = () => walkGuide({ x: 0, y: 0, flip: false })
 
   async function openFile() {
     if (busy.current || phase !== 'closed') return
@@ -63,6 +101,7 @@ export default function Book({ onTurn }) {
     opening.current = null
     busy.current = false
     setPhase('open')
+    if (PAGES[to] === 'graphic') await toSide()
     setTalking(true)
     guideApi.current?.player.wave()
   }
@@ -72,6 +111,8 @@ export default function Book({ onTurn }) {
     busy.current = true
     setPhase('closing')
     setTalking(false)
+    setSpot(null)
+    await home()
     await playClosing(els(), { reduce: reduce() })
     history.pushState(null, '', location.pathname + location.search)
     setDelays({})
@@ -93,7 +134,11 @@ export default function Book({ onTurn }) {
 
   // Resizing keeps the closed folder centred. The open guide's corner is plain CSS.
   useEffect(() => {
-    const onResize = () => { if (phase === 'closed') bookRef.current.style.transform = restTransform(bookRef.current) }
+    const onResize = () => {
+      if (phase === 'closed') bookRef.current.style.transform = restTransform(bookRef.current)
+      // A presented artwork has moved: he goes back to waiting (or home, on a phone).
+      else if (phase === 'open' && (at.current.x || at.current.y)) { setSpot(null); if (narrow()) home(); else toSide() }
+    }
     addEventListener('resize', onResize)
     return () => removeEventListener('resize', onResize)
   })
@@ -114,6 +159,8 @@ export default function Book({ onTurn }) {
     busy.current = true
     setDelays(Object.fromEntries(order.map((o) => [o.index, r ? 0 : o.delay])))
     setTalking(false)
+    setSpot(null)
+    if (at.current.x || at.current.y) home()
     setPos(next)
     if (push) history.pushState(null, '', hashFor(next.page))
     onTurn?.(next.page)
@@ -124,7 +171,11 @@ export default function Book({ onTurn }) {
     g?.player.face(false)
     if (order.length > 1) g?.player.run(2 + order.length)
     else g?.player.jump((700 + gap) / 5)
-    setTimeout(() => { g?.player.point(); setTalking(true) }, r ? 0 : 950 + gap)
+    setTimeout(async () => {
+      if (PAGES[next.page] === 'graphic' && !(await toSide())) return
+      g?.player.point()
+      setTalking(true)
+    }, r ? 0 : 950 + gap)
     setTimeout(() => {
       busy.current = false
       document.getElementById(`title-${PAGES[next.page]}`)?.focus({ preventScroll: true })
@@ -177,6 +228,25 @@ export default function Book({ onTurn }) {
     }
     const onPointer = () => { poke(); if (phase === 'opening') opening.current?.skip() }
     const onDance = () => { if (phase === 'open') guideApi.current?.player.dance() }
+    // Studio selected an artwork (detail: { id, label, rect }) or cleared the selection (null).
+    const onPresent = async (e) => {
+      if (phase !== 'open' || PAGES[pos.page] !== 'graphic' || busy.current) return
+      const d = e.detail
+      const g = guideApi.current
+      if (!d) {
+        setSpot({ tag: 'Louie', text: guide.graphicPick })
+        return toSide()
+      }
+      const p = projects.find((x) => x.id === d.id)
+      setSpot({ tag: `Louie, about ${d.label}`, text: `${p.title}, ${p.year}. ${p.details ?? p.summary}${p.role ? ` My role: ${p.role}.` : ''}` })
+      if (narrow()) return g.player.point()
+      setTalking(false)
+      const to = besideArt(d.rect, { w: g.el.offsetWidth, h: g.el.offsetHeight }, innerWidth, innerHeight, Math.min(360, innerWidth * 0.4))
+      if (!(await walkGuide(to, to.x > d.rect.left))) return
+      setTalking(true)
+      g.player.point()
+    }
+    addEventListener('guide:present', onPresent)
     addEventListener('guide:dance', onDance)
     addEventListener('pointerdown', onPointer)
     addEventListener('keydown', onKey)
@@ -190,6 +260,7 @@ export default function Book({ onTurn }) {
     return () => {
       removeEventListener('pointerdown', onPointer)
       removeEventListener('guide:dance', onDance)
+      removeEventListener('guide:present', onPresent)
       removeEventListener('keydown', onKey)
       removeEventListener('wheel', onWheel)
       removeEventListener('touchstart', onTouchStart)
@@ -202,7 +273,8 @@ export default function Book({ onTurn }) {
 
   const { page } = pos
   const inRoom = page === ROOM
-  const text = !talking || phase !== 'open' ? null : inRoom ? STEPS[pos.step].text : guide[PAGES[page]]
+  const said = PAGES[page] === 'graphic' ? spot : null
+  const text = !talking || phase !== 'open' ? null : inRoom ? STEPS[pos.step].text : said?.text ?? guide[PAGES[page]]
   const choices = [
     ...(page > 0 || pos.step > 0 ? ['back'] : []),
     ...(page < PAGES.length - 1 ? ['next'] : []),
@@ -217,7 +289,7 @@ export default function Book({ onTurn }) {
       <p className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`}>
         C:\ Louie Apolinario \ {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
       </p>
-      <Guide text={text} tag={inRoom ? `Louie, step ${pos.step + 1} of ${STEPS.length}` : 'Louie'}
+      <Guide text={text} tag={inRoom ? `Louie, step ${pos.step + 1} of ${STEPS.length}` : said?.tag ?? 'Louie'}
         choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'next' ? 1 : 0)} apiRef={guideApi} />
     </>
   )

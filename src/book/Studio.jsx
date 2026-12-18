@@ -88,11 +88,16 @@ export default function Studio({ head, projects, onOpen, active }) {
   const zoomBy = (f) => setView(zoomAt(shown, f, vp.w / 2, vp.h / 2))
   const actual = () => setView(zoomAt(shown, 1 / shown.z, vp.w / 2, vp.h / 2))
   const toggle = (id, name) => commit(`${doc.hidden[id] ? 'Show' : 'Hide'} ${name}`, { ...doc, hidden: { ...doc.hidden, [id]: !doc.hidden[id] } })
+  // Tell the pixel guide (Book) which artwork is selected, so he walks over and talks about it.
+  const present = (key) => {
+    const b = boards.find((x) => x.key === key)
+    const art = b && vpRef.current.querySelector(`[data-key="${key}"] .artboard-art`)
+    dispatchEvent(new CustomEvent('guide:present', { detail: art ? { id: b.p.id, label: b.label, rect: art.getBoundingClientRect() } : null }))
+  }
   const activate = (b) => {
-    if (narrow()) return
     if (sel === b.key && onOpen) return onOpen(b.p)
-    setSel(b.key)
-    setBottom('properties')
+    if (!narrow()) { setSel(b.key); setBottom('properties') }
+    present(b.key)
   }
 
   // Latest view and history for the native listeners below.
@@ -168,7 +173,10 @@ export default function Studio({ head, projects, onOpen, active }) {
     else if (board) {
       const key = board.dataset.key
       drag.current = { kind: 'move', key, doc, sx: e.clientX, sy: e.clientY, from: doc.pos[key], moved: false }
-    } else return setSel(null)
+    } else {
+      if (sel) present(null)
+      return setSel(null)
+    }
     if (!view) setView(shown) // freeze the fit view, or it would refit around a dragged artboard
     e.preventDefault()
     vpRef.current.setPointerCapture(e.pointerId)
@@ -308,7 +316,7 @@ export default function Studio({ head, projects, onOpen, active }) {
               {boards.map((b) => !doc.hidden[b.p.id] && (
                 <button key={b.key} type="button" data-key={b.key} className={`artboard${sel === b.key ? ' selected' : ''}`}
                   style={{ left: doc.pos[b.key].x, top: doc.pos[b.key].y, width: BOARD.w }} aria-pressed={sel === b.key}
-                  onClick={(e) => { if (e.detail === 0) activate(b) }}>
+                  onClick={(e) => { if (e.detail === 0 || narrow()) activate(b) }}>
                   <span className="artboard-name">{b.label}</span>
                   <span className="artboard-art" style={{ height: BOARD.h }}>
                     {b.src ? <img src={b.src} alt={b.alt ?? ''} loading="lazy" draggable="false" /> : <span className="artboard-empty">Artwork coming soon<span className="sr-only">: {b.p.title}</span></span>}
@@ -377,7 +385,7 @@ export default function Studio({ head, projects, onOpen, active }) {
                   return (
                     <li key={p.id} className={`${doc.hidden[p.id] ? 'off' : ''}${selBoard?.p === p ? ' on' : ''}`}>
                       {eye(p.id, p.name)}
-                      <button type="button" className="layer-main" onClick={() => { setSel(first.key); setBottom('properties') }}>
+                      <button type="button" className="layer-main" onClick={() => { setSel(first.key); setBottom('properties'); present(first.key) }}>
                         <span className="layer-thumb">{p.image && <img src={p.image} alt="" loading="lazy" />}</span>
                         <span className="layer-text"><strong>{p.name}</strong><span>{p.title}</span></span>
                       </button>

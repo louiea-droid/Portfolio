@@ -69,3 +69,19 @@ export const roomSteps = ({ tour, parts }) => [
   ...parts.map((p, i) => ({ focus: i, explode: 1, text: p.text ? `${p.label}. ${p.text}` : `${p.label}.` })),
   { focus: -1, explode: 0, text: tour.outro },
 ]
+
+// Where the pixel guide stands to present an artwork. art: its screen rect; g: his frame size
+// (he fills its middle half, so the frame may overlap the art by a fifth). Returns translate
+// offsets from his corner (left 0, feet at vh - floor) and whether his bubble opens to the left.
+// He prefers the art's right, then its left; his feet line up with its bottom edge.
+export function besideArt(art, g, vw, vh, bubble, { floor = 34, top = 64, gap = 8 } = {}) {
+  const right = art.right - g.w * 0.2
+  const left = art.left - g.w * 0.8
+  const fitsRight = right + g.w * 0.8 + bubble <= vw - gap
+  const fitsLeft = left + g.w * 0.2 - bubble >= gap && left >= -g.w * 0.2
+  const ground = vh - floor
+  const y = Math.min(0, Math.max(Math.min(art.bottom, ground) - ground, top + g.h - ground))
+  if (fitsRight) return { x: right, y, flip: false }
+  if (fitsLeft) return { x: left, y, flip: true }
+  return { x: Math.min(right, vw - g.w * 0.8), y, flip: true }
+}
