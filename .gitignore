@@ -27,3 +27,6 @@ dist-ssr
 .playwright-mcp
 .vercel
 .env*
+
+# Brainstorm mockups
+.superpowers

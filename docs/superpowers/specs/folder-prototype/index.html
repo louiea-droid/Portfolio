@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Folder concept v7</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Geist:wght@400;500&family=Geist+Mono&family=Pixelify+Sans:wght@500&display=swap" rel="stylesheet">
+<script src="/files/sprite.js"></script>
+<style>
+  :root {
+    --ink:#141924; --paper:#eceef3; --brand:#8b9cff; --brand-strong:#4b5bd6; --warm:#f2b880;
+    --folder:#d9b98a; --folder-dark:#c4a273;
+    --W:min(38vw, 480px, 62vh); --H:calc(var(--W) * 1.32);
+  }
+  * { box-sizing:border-box; margin:0; }
+  body {
+    height:100vh; overflow:hidden; color:var(--paper); font-family:Geist, system-ui, sans-serif;
+    background:
+      radial-gradient(60vw 50vh at 20% 10%, #8b9cff22, transparent 70%),
+      radial-gradient(50vw 50vh at 85% 90%, #f2b88018, transparent 70%), var(--ink);
+  }
+  .label { font:13px/1.4 Geist, system-ui, sans-serif; }
+
+  /* ---------- outside: the folder on the desk ---------- */
+  .stage { position:fixed; inset:0; display:grid; place-items:center; perspective:1600px; }
+  .book { position:relative; width:calc(var(--W) * 2); height:var(--H); transform-style:preserve-3d; }
+  .back {
+    position:absolute; left:50%; top:0; width:var(--W); height:var(--H);
+    background:var(--folder-dark); border-radius:4px 10px 10px 4px; box-shadow:0 40px 80px -20px #000a;
+  }
+  .back::before { content:""; position:absolute; left:0; top:-26px; width:42%; height:30px; background:var(--folder-dark); border-radius:10px 14px 0 0; }
+  .leaf { position:absolute; left:50%; top:0; width:var(--W); height:var(--H); transform-origin:left center; transform-style:preserve-3d; }
+  .face { position:absolute; inset:0; backface-visibility:hidden; border-radius:3px 8px 8px 3px; overflow:hidden; }
+  .face.rev { transform:rotateY(180deg); background:var(--folder-dark); border-radius:8px 3px 3px 8px; }
+
+  .cover .front {
+    background:linear-gradient(160deg, var(--folder), var(--folder-dark)); color:var(--ink);
+    padding:8% 9%; display:flex; flex-direction:column; box-shadow:inset 0 2px 0 #fff4; cursor:pointer;
+  }
+  .photo {
+    position:relative; width:52%; aspect-ratio:900/1075; margin:5% 0 6% auto; rotate:2.5deg;
+    background:#fff; padding:3%; box-shadow:0 10px 24px -8px #0006;
+  }
+  .photo img { width:100%; height:100%; object-fit:cover; display:block; transition:opacity .3s; }
+  .photo::before { /* tape */
+    content:""; position:absolute; top:-4%; left:30%; width:40%; height:8%; background:#f4efe2cc; rotate:-4deg; z-index:1;
+  }
+  .name { font:700 calc(var(--W) * .13)/.9 "Bricolage Grotesque"; letter-spacing:-.04em; color:var(--brand-strong); }
+  .pitch { font-size:calc(var(--W) * .031); opacity:.75; margin-top:.8em; max-width:30ch; }
+  .open-btn {
+    margin-top:auto; align-self:flex-start; font:inherit; font-size:calc(var(--W) * .03); cursor:pointer;
+    background:var(--ink); color:var(--paper); border:0; padding:.7em 1.2em; border-radius:99px;
+  }
+  .page1 .front { background:var(--paper); }
+  .ring { position:absolute; left:50%; top:50%; width:42%; aspect-ratio:1; transform:translate(-50%,-50%); image-rendering:pixelated; display:none; filter:drop-shadow(0 0 18px #8b9cff88); }
+
+  /* ---------- inside: full-screen sheets ---------- */
+  .inside { position:fixed; inset:0; perspective:1500px; perspective-origin:35% 50%; visibility:hidden; background:var(--ink); }
+  .inside.on { visibility:visible; }
+  /* three states: turned (flipped away to the left), current, below (waiting a little deeper, a little darker) */
+  .sheet {
+    position:absolute; inset:0; background:var(--paper); color:var(--ink); transform-origin:left center;
+    backface-visibility:hidden; will-change:transform;
+    transition:transform 1.25s cubic-bezier(.65,0,.35,1), filter 1.25s cubic-bezier(.65,0,.35,1);
+    display:grid; grid-template-columns:minmax(320px, 0.9fr) 1.1fr; gap:5vw; padding:12vh 9vw 12vh 6vw; align-items:center;
+  }
+  .sheet::after { /* the fold shadow that sweeps across a turning page */
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 1.25s;
+    background:linear-gradient(90deg, #0000 40%, #0003 85%, #0006);
+  }
+  .sheet.below { transform:translateZ(-160px) translateX(2%); filter:brightness(.72); }
+  .sheet.turned { transform:rotateY(-180deg) translateZ(1px); pointer-events:none; }
+  .sheet.turned::after { opacity:1; }
+  .sheet .txt { padding-left:12vw; } /* room for the guide */
+  .sheet h2 { font:700 clamp(36px, 5.4vw, 84px)/.95 "Bricolage Grotesque"; letter-spacing:-.03em; margin:.25em 0 .35em; }
+  .sheet p { font-size:clamp(15px, 1.3vw, 19px); line-height:1.55; color:#141924bb; max-width:42ch; }
+  .sheet .art { height:100%; border-radius:10px; position:relative; overflow:hidden; }
+
+  .a-graphic { background:#f4ecdf; }
+  .a-graphic::before { content:""; position:absolute; inset:0; background:radial-gradient(circle, #e2574c 34%, transparent 36%) 0 0/18px 18px; mask:linear-gradient(135deg, #000 20%, transparent 80%); }
+  .a-image { background:linear-gradient(120deg, #3a4560, #c79a7a 60%, #f2d6b3); }
+  .a-model { background:#2b2d33 linear-gradient(#ffffff10 1px, transparent 1px) 0 0/26px 26px; }
+  .a-model::after { content:""; position:absolute; left:50%; top:45%; width:26%; aspect-ratio:1; translate:-50% -50%; background:linear-gradient(135deg,#b9bcc4,#6c707a); border-radius:22% 22% 40% 40%; outline:2px solid #f5a623; outline-offset:5px; }
+  .a-web { background:#1b2030; padding:6%; font:clamp(12px, 1.1vw, 16px)/1.8 "Geist Mono"; color:#9aa6c8; }
+  .a-web b { color:#8b9cff; font-weight:400; } .a-web i { color:#f2b880; font-style:normal; }
+  .a-ui { background:#dfe3f0; display:grid; place-items:center; }
+  .a-ui::after { content:""; width:30%; height:84%; border-radius:22px; border:7px solid #141924; background:linear-gradient(#8b9cff 0 22%, #fff 22% 30%, #eceef3 30% 48%, #fff 48% 56%, #eceef3 56%); }
+  .a-about { background:var(--ink) url(/files/me.jpg) center/cover; }
+
+
+  .crumb { position:fixed; top:20px; left:24px; font:12px "Geist Mono"; color:#eceef399; z-index:20; transition:color .4s; }
+  .inside.on ~ .crumb { color:#14192499; }
+
+  /* ---------- the pixel guide ---------- */
+  .guide { position:fixed; z-index:30; pointer-events:none; display:none; }
+  .guide canvas { width:100%; height:100%; image-rendering:pixelated; display:block; }
+  .guide.idle canvas { animation:bob 1s steps(2) infinite; }
+  @media (prefers-reduced-motion: reduce) { .guide.idle canvas, .bubble .choices button::before { animation:none !important; } }
+  @keyframes bob { 50% { transform:translateY(-4px); } }
+  .guide::after { /* pixel shadow under the feet */
+    content:""; position:absolute; left:18%; right:18%; bottom:-6px; height:8px; background:#14192433; border-radius:50%; z-index:-1;
+  }
+  .guide.out::after { display:none; }
+  /* RPG-style dialog box */
+  .bubble {
+    position:absolute; left:105%; bottom:18%; width:min(360px, 40vw);
+    background:var(--ink); color:#f4f1e6; font:500 17px/1.45 "Pixelify Sans", monospace; padding:14px 18px 22px;
+    box-shadow: 0 0 0 3px #f4f1e6, 0 0 0 6px var(--ink), 6px 6px 0 6px #14192455;
+    opacity:0; transform:translateY(8px) scale(.96); transform-origin:left bottom; transition:.2s steps(3);
+  }
+  .bubble.show { opacity:1; transform:none; }
+  .bubble b { display:block; font-weight:500; color:var(--brand); font-size:13px; letter-spacing:.06em; margin-bottom:4px; }
+  /* RPG choices: the only navigation on screen */
+  .bubble .choices { display:flex; gap:18px; margin-top:10px; }
+  .bubble .choices button { background:none; border:0; padding:0 0 0 16px; color:#f4f1e6aa; font:inherit; font-size:15px; cursor:pointer; position:relative; }
+  .bubble .choices button:hover, .bubble .choices button:focus-visible { color:var(--warm); outline:0; }
+  .bubble .choices button:hover::before, .bubble .choices button:focus-visible::before { content:"▶"; position:absolute; left:0; font-size:11px; top:3px; animation:blink .8s steps(2) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+
+  .hint { position:fixed; bottom:20px; left:0; right:0; text-align:center; font:12px "Geist Mono"; color:#eceef370; transition:opacity .4s; }
+  body.entered .hint { opacity:0; }
+
+  /* ---------- the 3D room: its own dark workshop, model fills the screen ---------- */
+  .sheet.room { display:block; padding:0; color:var(--paper);
+    background:radial-gradient(70% 60% at 55% 45%, #2a3142, #11141c 75%); }
+  .room canvas { position:absolute; inset:0; width:100% !important; height:100% !important; cursor:grab; }
+  .room canvas:active { cursor:grabbing; }
+  .room .head { position:absolute; top:62px; left:40px; pointer-events:none; }
+  .room .head h2 { font:700 clamp(32px, 4vw, 60px)/.95 "Bricolage Grotesque"; letter-spacing:-.03em; margin:.2em 0 0; color:var(--paper); }
+  .room .head .label { color:#eceef388; }
+  .room .browser { /* Fusion-style part list */
+    position:absolute; top:62px; right:28px; width:220px; background:#151924e6; border:1px solid #ffffff1a;
+    border-radius:8px; font:12px "Geist Mono"; overflow:hidden;
+  }
+  .room .browser .t { padding:9px 12px; border-bottom:1px solid #ffffff14; color:#eceef399; font-size:12px; }
+  .room .browser button { display:flex; gap:10px; width:100%; text-align:left; background:none; border:0; color:#eceef3cc; padding:8px 12px; font:inherit; cursor:pointer; }
+  .room .browser button:hover { background:#ffffff0d; }
+  .room .browser button[aria-current] { background:#8b9cff26; color:#fff; box-shadow:inset 3px 0 var(--brand); }
+  .room .browser button span { color:#eceef355; width:1.5em; }
+  .room .steps { position:absolute; left:50%; bottom:30px; translate:-50% 0; display:flex; gap:6px; }
+  .room .steps i { width:22px; height:6px; background:#ffffff22; transition:background .3s; }
+  .room .steps i.on { background:var(--brand); }
+  .inside.dark ~ .crumb { color:#eceef399; }
+  .bubble { pointer-events:auto; }
+  .bubble.tut { cursor:pointer; }
+  .bubble .ph { color:var(--warm); }
+  @media (prefers-reduced-motion: reduce) { .sheet, .sheet::after { transition-duration:.01s; } }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="book" id="book">
+      <div class="back"></div>
+      <div class="leaf page1"><div class="face front"><canvas id="ring" class="ring" width="36" height="36" aria-hidden="true"></canvas></div></div>
+      <div class="leaf cover" id="cover">
+        <div class="face front" id="coverFront" role="button" tabindex="0" aria-label="Open the file">
+          <div class="photo"><img id="photo" src="/files/me.jpg" alt="Louie Apolinario"></div>
+          <div class="name">Louie<br>Apolinario</div>
+          <p class="pitch">Computer engineer. I build websites, model and animate in 3D, and design and edit graphics, photos and video.</p>
+          <button class="open-btn">Open the file</button>
+        </div>
+        <div class="face rev"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="inside" id="inside"></div>
+  <div class="crumb" id="crumb">C:\ Louie Apolinario \</div>
+  <div class="guide" id="guide"><canvas id="sprite" role="img" aria-label="Louie, pixel guide"></canvas><div class="bubble" id="bubble" role="status" aria-live="polite"></div></div>
+  <div class="hint">Click the folder to open it. Then use the dialog, the arrow keys, scroll or swipe. Esc closes the file. Concept mockup with placeholder art.</div>
+
+<script>
+const chapters = [
+  { nav:'Graphic', title:'Graphic design', color:'#e2a08f', art:'a-graphic',
+    lede:"Posters, social graphics and print layouts. I've designed my church's posters and social posts since 2019.",
+    say:"Hi, I'm Louie. I'll show you around. Scroll, swipe or press → to turn the pages. First up: posters and social graphics." },
+  { nav:'Photo & video', title:'Photo and video editing', color:'#d8b48e', art:'a-image',
+    lede:'I shot and edited portraits, food and events as a freelancer for three years.',
+    say:"My photo edits. Drag the sliders to grade the picture." },
+  { nav:'3D', title:'FLOSR', color:'#c9cbd3', room:true,
+    lede:'Revision 2, modelled in Fusion 360',
+    // Tutorial steps. focus = part index (-1 = whole assembly), explode 0..1.
+    // Part names are real (content.js model3d.parts). Descriptions in {curly} are placeholders for Louie to write.
+    steps:[
+      { focus:-1, explode:0, text:"This is FLOSR, a device I designed in Fusion 360. Let's take it apart. Click me or press Enter." },
+      { focus:-1, explode:1, text:"Five parts. Drag to spin it around." },
+      { focus:0, explode:1, text:"Floss body. {What this part does, from Louie}" },
+      { focus:1, explode:1, text:"Upper back cover. {What this part does, from Louie}" },
+      { focus:2, explode:1, text:"Lower back cover. {What this part does, from Louie}" },
+      { focus:3, explode:1, text:"Top spool cover. {What this part does, from Louie}" },
+      { focus:4, explode:1, text:"Lower spool cover. {What this part does, from Louie}" },
+      { focus:-1, explode:0, text:"And back together. That's FLOSR, Revision 2." },
+    ],
+    parts:['Floss body', 'Upper back cover', 'Lower back cover', 'Top spool cover', 'Lower spool cover'] },
+  { nav:'Web', title:'Web development', color:'#a9b4f0', art:'a-web',
+    lede:'React, plain JavaScript, Tailwind, Supabase and Firebase. CourtWave, Mr. Brew and Q-Pass.',
+    say:"Sites I've built. Open one to see how it works." },
+  { nav:'UI & UX', title:'UI and UX design', color:'#b9c6e8', art:'a-ui',
+    lede:'I plan screens around what people are trying to get done, then design and build them myself.',
+    say:"How I plan screens before I build them." },
+  { nav:'About', title:'About me', color:'#f2b880', art:'a-about',
+    lede:'Computer engineer from Zamboanga City. Taking new projects.',
+    say:"That's the real me. Send a message if you'd like to work together." },
+];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+// full-screen sheets, first chapter on top
+const inside = $('inside');
+const sheets = chapters.map((c, i) => {
+  const s = document.createElement('section');
+  s.className = 'sheet';
+  s.style.zIndex = 100 - i;
+  if (c.room) {
+    s.classList.add('room'); s.id = 'room';
+    s.innerHTML = `<div class="head"><h2>${c.title}</h2><div class="label" style="margin-top:8px">${c.lede}</div></div>
+      <div class="browser"><div class="t">Parts</div>${c.parts.map((p, k) => `<button data-step="${k + 2}"><span>${k + 1}</span>${p}</button>`).join('')}</div>
+      <div class="steps">${c.steps.map(() => '<i></i>').join('')}</div>`;
+    s.querySelectorAll('.browser button').forEach(b => b.onclick = () => tutorial(+b.dataset.step));
+  } else
+  s.innerHTML = `<div class="txt"><h2>${c.title}</h2><p>${c.lede}</p></div>
+    <div class="art ${c.art}">${c.art === 'a-web' ? '<b>export function</b> Folder() {<br>&nbsp;&nbsp;<b>const</b> [page, setPage] = useState(<i>0</i>)<br>&nbsp;&nbsp;<b>return</b> &lt;Sheet page={page} /&gt;<br>}' : ''}</div>`;
+  inside.appendChild(s);
+  return s;
+});
+
+// ---------- pixel guide: the cut-out photo, sampled down to a sprite ----------
+const cut = new Image(); cut.src = '/files/me-cutout.webp';
+const sprite = $('sprite'), sctx = sprite.getContext('2d');
+function pixelate(cols) {
+  const rows = Math.round(cols * 1075 / 900);
+  const small = document.createElement('canvas'); small.width = cols; small.height = rows;
+  const x = small.getContext('2d'); x.drawImage(cut, 0, 0, cols, rows);
+  const d = x.getImageData(0, 0, cols, rows), p = d.data, q = 48; // fewer colours = more pixel-art
+  for (let i = 0; i < p.length; i += 4) {
+    p[i] = Math.round(p[i] / q) * q; p[i+1] = Math.round(p[i+1] / q) * q; p[i+2] = Math.round(p[i+2] / q) * q;
+    p[i+3] = p[i+3] > 110 ? 255 : 0;  // hard edges, no soft alpha
+  }
+  x.putImageData(d, 0, 0);
+  sprite.width = cols; sprite.height = rows;
+  sctx.imageSmoothingEnabled = false; sctx.drawImage(small, 0, 0);
+}
+// ---------- the hand-drawn sprite (sprite.js) and a tiny frame player ----------
+function draw(name) {
+  const rows = SPRITE.frames[name];
+  sprite.width = SPRITE.w; sprite.height = rows.length;
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { const c = SPRITE.palette[ch]; if (c) { sctx.fillStyle = c; sctx.fillRect(x, y, 1, 1); } }));
+}
+let anim = 0;
+function play(frames, ms, loops = 1, then = 'idle') {
+  const id = ++anim; let i = 0;
+  const tick = () => {
+    if (id !== anim) return;
+    if (i >= frames.length * loops) return draw(then);
+    draw(frames[i++ % frames.length]); setTimeout(tick, reduce ? 0 : ms);
+  };
+  tick();
+}
+const wave = () => play(['wave', 'idle', 'wave', 'idle'], 180);
+
+const guide = $('guide'), bubble = $('bubble');
+function placeGuide(r) { Object.assign(guide.style, { left:r.left + 'px', top:r.top + 'px', width:r.width + 'px', height:r.height + 'px' }); }
+function corner() { const h = Math.min(190, innerHeight * .27); return { left:40, top:innerHeight - h - 34, width:h * SPRITE.w / SPRITE.frames.idle.length, height:h }; }
+// RPG dialog: name tag, typed text, blinking arrow when done
+let typing = 0;
+function say(text) {
+  const id = ++typing;
+  bubble.innerHTML = '<b>Louie</b><span></span>'; bubble.classList.add('show');
+  const span = bubble.querySelector('span'); let n = 0;
+  const type = () => {
+    if (id !== typing) return;
+    span.textContent = text.slice(0, ++n);
+    if (n < text.length) setTimeout(type, reduce ? 0 : 22);
+    else {
+      const first = page === 0 && !(page === ROOM && step > 0), last = page === chapters.length - 1;
+      bubble.insertAdjacentHTML('beforeend', `<div class="choices">${first ? '' : '<button data-go="-1">BACK</button>'}${last ? '<button data-go="0">CLOSE FILE</button>' : '<button data-go="1">NEXT</button>'}</div>`);
+      bubble.querySelectorAll('.choices button').forEach(b => b.onclick = e => { e.stopPropagation(); go(+b.dataset.go); });
+    }
+  };
+  type();
+}
+
+// ---------- open / close ----------
+const book = $('book'), cover = $('cover');
+let page = -1, busy = false;
+function camera() {
+  // dolly the camera until the first page covers the whole screen (with perspective, scale = P / (P - z))
+  const W = book.offsetWidth / 2, H = book.offsetHeight, P = 1600;
+  const s = Math.max(innerWidth / W, innerHeight / H) * 1.08;
+  const z = P * (1 - 1 / s), x = -W / 2;
+  return [
+    { transform:`translateX(${x}px) rotateX(14deg) rotateY(-10deg) translateZ(0px)` },
+    { transform:`translateX(${x}px) rotateX(26deg) rotateY(6deg) translateZ(${z * .35}px)`, offset:.45 },
+    { transform:`translateX(${x}px) rotateX(0deg) rotateY(0deg) translateZ(${z}px)` },
+  ];
+}
+const rest = () => camera()[0].transform;
+book.style.transform = rest();
+
+async function open() {
+  if (busy || page >= 0) return; busy = true;
+  document.body.classList.add('entered');
+  // 1. the photo turns to pixels and steps out of the print
+  const r = $('photo').getBoundingClientRect();
+  placeGuide(r); guide.style.display = 'block'; guide.style.transition = 'none';
+  guide.classList.add('out');
+  for (const cols of [120, 70, 44]) { pixelate(cols); $('photo').style.opacity = 0; await wait(150); }
+  // ...and snaps into the drawn sprite, standing where the photo was
+  const h0 = r.height * .95;
+  placeGuide({ left:r.left + (r.width - h0 * SPRITE.w / 65) / 2, top:r.top + r.height - h0, width:h0 * SPRITE.w / 65, height:h0 });
+  draw('idle'); await wait(250);
+  sheets.forEach((s, k) => { s.classList.toggle('below', k > 0); s.inert = k > 0; });
+  // 2. the cover swings open; a small portal opens on the first sheet inside
+  cover.animate([{ transform:'rotateY(0)' }, { transform:'rotateY(-180deg)' }],
+    { duration:reduce ? 1 : 800, easing:'cubic-bezier(.6,0,.2,1)', fill:'forwards' });
+  ring.start();
+  ring.el.animate([{ transform:'translate(-50%,-50%) scale(0)' }, { transform:'translate(-50%,-50%) scale(1.15)', offset:.7 }, { transform:'translate(-50%,-50%) scale(1)' }],
+    { duration:reduce ? 1 : 500, delay:reduce ? 0 : 450, easing:'steps(6)', fill:'backwards' });
+  await wait(700);
+  if (!reduce) {
+    // 3. the player walks to the portal and jumps in
+    const rr = ring.el.getBoundingClientRect(), gw = parseFloat(guide.style.width), gh = parseFloat(guide.style.height);
+    guide.style.transition = 'left .45s linear, top .45s linear';
+    placeGuide({ left:rr.left + rr.width / 2 - gw / 2, top:rr.top + rr.height * .55 - gh, width:gw, height:gh });
+    play(['stepL', 'idle', 'stepR', 'idle'], 90, 2);
+    await wait(450);
+    guide.style.transition = 'none';
+    await guide.animate([
+      { transform:'translateY(0) scale(1) rotate(0)' },
+      { transform:'translateY(-28px) scale(1) rotate(0)', offset:.35 },
+      { transform:`translateY(${gh * .45}px) scale(0) rotate(540deg)` },
+    ], { duration:420, easing:'cubic-bezier(.5,0,.8,.4)', fill:'forwards' }).finished;
+    guide.style.display = 'none';
+    // 4. the camera follows him in: a quick dive into the ring
+    const W = book.offsetWidth / 2, P = 1600, s = Math.hypot(innerWidth, innerHeight) / rr.width * 1.15, z = P * (1 - 1 / s);
+    await book.animate([{ transform:rest() }, { transform:`translateX(${-W / 2}px) rotateX(0deg) rotateY(0deg) translateZ(${z}px)` }],
+      { duration:600, easing:'cubic-bezier(.6,0,.9,.6)', fill:'forwards' }).finished;
+  }
+  // 5. a new world: flash, and the first page opens out of the centre
+  $('stage').style.visibility = 'hidden'; ring.stop();
+  inside.classList.add('on');
+  if (!reduce) await inside.animate([{ clipPath:'circle(0% at 50% 50%)', filter:'brightness(2.4)' }, { clipPath:'circle(75% at 50% 50%)', filter:'brightness(1)' }],
+    { duration:550, easing:'cubic-bezier(.2,.8,.2,1)' }).finished;
+  // 6. the player drops in from the top and lands in the corner
+  const c = corner();
+  guide.getAnimations().forEach(a => a.cancel());
+  guide.style.transition = 'none'; placeGuide({ ...c, top:-c.height - 20 }); guide.style.display = 'block';
+  guide.classList.remove('out');
+  guide.offsetHeight; // commit the start position
+  guide.style.transition = reduce ? 'none' : 'top .5s cubic-bezier(.5,0,.6,1.35)';
+  placeGuide(c); draw('stepL');
+  await wait(500);
+  guide.classList.add('idle');
+  busy = false; page = 0;
+  update(); wave(); say(chapters[0].say);
+}
+
+async function close() {
+  if (busy || page < 0) return; busy = true;
+  bubble.classList.remove('show'); typing++;
+  await inside.animate([{ opacity:1 }, { opacity:0 }], { duration:reduce ? 1 : 250 }).finished;
+  inside.classList.remove('on'); $('stage').style.visibility = '';
+  sheets.forEach(s => s.classList.remove('below', 'turned'));
+  page = -1; update();
+  book.getAnimations().forEach(a => a.cancel());
+  await book.animate(camera().reverse(), { duration:reduce ? 1 : 1200, easing:'cubic-bezier(.55,0,.25,1)' }).finished;
+  cover.getAnimations().forEach(a => a.reverse());
+  // the guide hops back into the photo
+  guide.classList.remove('idle'); guide.classList.add('out');
+  const r = $('photo').getBoundingClientRect(), h0 = r.height * .95;
+  placeGuide({ left:r.left + (r.width - h0 * SPRITE.w / 65) / 2, top:r.top + r.height - h0, width:h0 * SPRITE.w / 65, height:h0 });
+  play(['stepL', 'idle', 'stepR', 'idle'], 110, 2);
+  await wait(850);
+  $('photo').style.opacity = 1; guide.style.display = 'none';
+  document.body.classList.remove('entered');
+  busy = false;
+}
+
+// Turning pages: each sheet between here and there flips in 3D, one after another
+// (a riffle when you jump several pages), while the next one rises up from below.
+// The guide hops and walks in the air, lands, waves, and talks.
+function turn(i) {
+  if (page < 0 || busy) return;
+  const to = Math.max(0, Math.min(chapters.length - 1, i));
+  if (to === page) return;
+  const from = page, dir = to > from ? 1 : -1, steps = Math.abs(to - from);
+  const gap = steps > 1 ? 110 : 0;
+  sheets.forEach((s, k) => {
+    // stagger in the order the pages move: forward flips nearest first, backward brings nearest back last
+    const order = dir > 0 ? k - from : from - 1 - k;
+    s.style.transitionDelay = order >= 0 && order < steps ? (reduce ? 0 : order * gap) + 'ms' : '0ms';
+    s.classList.toggle('turned', k < to); s.classList.toggle('below', k > to); s.inert = k !== to;
+  });
+  page = to; update();
+  bubble.classList.remove('show'); typing++;
+  // hop
+  guide.classList.remove('idle');
+  guide.animate([{ transform:'translateY(0)' }, { transform:'translateY(-46px)', offset:.4 }, { transform:'translateY(0)' }],
+    { duration:reduce ? 1 : 700 + gap * (steps - 1), easing:'cubic-bezier(.3,.7,.4,1)' });
+  play(['stepL', 'idle', 'stepR', 'idle'], 100, 2 + steps);
+  inside.classList.toggle('dark', !!chapters[page].room);
+  window.room?.active(!!chapters[page].room);
+  bubble.classList.remove('tut');
+  setTimeout(() => {
+    guide.classList.add('idle'); wave();
+    chapters[page].room ? tutorial(0) : say(chapters[page].say);
+  }, reduce ? 0 : 950 + gap * (steps - 1));
+}
+
+// ---------- tutorial in the 3D room: the guide's dialog drives the model ----------
+const ROOM = chapters.findIndex(c => c.room);
+let step = 0;
+function tutorial(n) {
+  const st = chapters[ROOM].steps;
+  step = Math.max(0, Math.min(st.length - 1, n));
+  const s = st[step];
+  window.room?.go(s.focus, s.explode);
+  say(s.text);
+  bubble.classList.add('tut');
+  bubble.querySelector('b').textContent = `Louie, step ${step + 1} of ${st.length}`;
+  document.querySelectorAll('#room .steps i').forEach((el, k) => el.classList.toggle('on', k <= step));
+  document.querySelectorAll('#room .browser button').forEach(b => b.toggleAttribute('aria-current', +b.dataset.step === step));
+  if (step === 1) play(['wave', 'idle'], 200);
+}
+// one "go" for every input: dialog choices, keys, wheel, swipe. In the 3D room, next/back walk the tutorial first.
+function go(d) {
+  if (d === 0) return close();
+  if (page === ROOM) {
+    const n = step + d, last = chapters[ROOM].steps.length - 1;
+    if (n >= 0 && n <= last) return tutorial(n);
+  }
+  turn(page + d);
+}
+bubble.onclick = () => go(1);
+function update() {
+  $('crumb').textContent = 'C:\\ Louie Apolinario \\ ' + (page >= 0 ? chapters[page].title : '');
+}
+
+// ---------- the portal: a small pixel ring on the first sheet, spiralling in brand colours ----------
+const ring = (() => {
+  const el = $('ring'), x = el.getContext('2d'), N = 36, c = N / 2;
+  const bands = ['#8b9cff', '#4b5bd6', '#f2b880', '#a9b4f0', '#e2a08f'];
+  let raf = 0;
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const t = now / 1000;
+    x.clearRect(0, 0, N, N);
+    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+      const dx = px + .5 - c, dy = py + .5 - c, d = Math.hypot(dx, dy);
+      if (d > 17) continue;
+      if (d < 9) {  // the hole: dark, with a few stars drifting inward
+        const star = ((px * 7 + py * 13 + Math.floor(t * 8)) % 23) === 0;
+        x.fillStyle = star ? '#f4f1e6' : d < 6 ? '#0c0f18' : '#1c2240';
+      } else {      // the swirl: bands twisted by distance, turning over time
+        const a = Math.atan2(dy, dx) + d * 0.35 - t * 4;
+        x.fillStyle = d > 16 ? '#14192488' : bands[((Math.floor((a / 6.283) * 10) % 5) + 5) % 5];
+      }
+      x.fillRect(px, py, 1, 1);
+    }
+  }
+  return {
+    el,
+    start() { el.style.display = 'block'; raf = requestAnimationFrame(frame); },
+    stop() { cancelAnimationFrame(raf); el.style.display = 'none'; },
+  };
+})();
+
+$('coverFront').onclick = open;
+addEventListener('keydown', e => {
+  if (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return;   // focused buttons handle Enter/Space themselves
+  if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); page < 0 ? open() : go(1); }
+  if (e.key === 'ArrowLeft') go(-1);
+  if (e.key === 'Escape') close();
+});
+// wheel and swipe turn pages, one per gesture
+// A gesture ends when the wheel has been quiet for 200ms, so trackpad inertia can't skip pages.
+let lastWheel = 0, gestureUsed = false;
+addEventListener('wheel', e => {
+  const now = Date.now();
+  if (now - lastWheel > 200) gestureUsed = false;
+  lastWheel = now;
+  if (gestureUsed || busy || Math.abs(e.deltaY) < 12 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.target.closest('.browser')) return;
+  gestureUsed = true;
+  page < 0 ? (e.deltaY > 0 && open()) : go(e.deltaY > 0 ? 1 : -1);
+}, { passive: true });
+let touchX = null;
+addEventListener('touchstart', e => touchX = e.touches[0].clientX, { passive: true });
+addEventListener('touchend', e => {
+  if (touchX === null || page < 0 || e.target.closest('#room canvas')) return;
+  const dx = e.changedTouches[0].clientX - touchX; touchX = null;
+  if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+});
+addEventListener('resize', () => { if (page < 0) book.style.transform = rest(); });
+</script>
+
+<script type="importmap">{ "imports": {
+  "three": "https://unpkg.com/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.187.0/examples/jsm/" } }</script>
+<script type="module">
+// The 3D room: the real FLOSR assembly, big, Fusion-style (shaded + edges).
+// window.room.go(focus, explode) is called by the tutorial; drag to orbit.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const host = document.getElementById('room');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+host.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enableZoom = false; controls.enablePan = false;  // keep page scroll/keys native
+controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 0.6;
+controls.addEventListener('start', () => controls.autoRotate = false);
+
+const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
+const ORDER = ['flossbody', 'coverupperback', 'lowerbackcover', 'topspoolcover', 'lowerspoolcover']; // model3d.parts[].node
+const parts = [];
+let size = 1, center = new THREE.Vector3(), floorY = 0;
+
+new GLTFLoader().load('/files/flosr.glb', gltf => {
+  const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root); box.getCenter(center);
+  size = box.getSize(new THREE.Vector3()).length(); floorY = box.min.y;
+  const grid = new THREE.GridHelper(size * 6, 36, 0x4a5370, 0x283044);
+  grid.position.set(center.x, floorY - size * 0.25, center.z); grid.material.transparent = true; grid.material.opacity = .55;
+  scene.add(grid);
+  // find each part's node by name, in content.js order
+  root.traverse(o => {
+    const i = ORDER.indexOf(norm(o.name));
+    if (i < 0 || parts[i]) return;
+    const pc = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+    const dir = pc.clone().sub(center); if (dir.length() < size * 0.02) dir.set(0, 1, 0);
+    const mats = [];
+    o.traverse(m => {
+      if (!m.isMesh) return;
+      m.material = new THREE.MeshStandardMaterial({ color: 0xd9dce4, metalness: .15, roughness: .42, transparent: true, emissive: 0x4b5bd6, emissiveIntensity: 0 });
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), new THREE.LineBasicMaterial({ color: 0x141924, transparent: true, opacity: .6 }));
+      m.add(edges); mats.push(m.material, edges.material);
+    });
+    parts[i] = { obj: o, base: o.position.clone(), dir: dir.normalize(), center: pc, mats };
+  });
+  camera.position.copy(center).add(new THREE.Vector3(size * 1.1, size * .55, size * 1.5));
+  controls.target.copy(center);
+});
+
+// eased state
+const want = { focus: -1, explode: 0 }, cur = { explode: 0 };
+const tgt = new THREE.Vector3();
+let active = false;
+window.room = {
+  go(focus, explode) { want.focus = focus; want.explode = explode; },
+  active(on) { active = on; if (on) tick(); },
+};
+function resize() {
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(host); resize();
+
+function tick() {
+  if (!active) return;
+  requestAnimationFrame(tick);
+  if (!parts.length) return renderer.render(scene, camera);
+  cur.explode += (want.explode - cur.explode) * 0.08;
+  parts.forEach((p, i) => {
+    if (!p) return;
+    // spread along the direction from the assembly centre; the focused part pops a little further
+    const extra = want.focus === i ? 0.25 : 0;
+    p.obj.position.copy(p.base).addScaledVector(p.dir, size * (0.45 * cur.explode + extra * cur.explode) / p.obj.parent.getWorldScale(new THREE.Vector3()).x);
+    const on = want.focus < 0 || want.focus === i;
+    p.mats.forEach(m => {
+      const goal = m.isLineBasicMaterial ? (on ? .6 : .25) : (on ? 1 : .25);
+      m.opacity += (goal - m.opacity) * .12;
+      if (m.emissiveIntensity !== undefined) m.emissiveIntensity += ((want.focus === i ? .35 : 0) - m.emissiveIntensity) * .12;
+      m.depthWrite = m.opacity > .5;
+    });
+  });
+  // camera looks at the focused part
+  const f = parts[want.focus];
+  tgt.copy(f ? new THREE.Box3().setFromObject(f.obj).getCenter(new THREE.Vector3()) : center);
+  controls.target.lerp(tgt, .06);
+  // dolly: close on a part, further back when the whole thing is apart
+  const dist = size * (f ? 1.25 : 1.7 + 1.3 * cur.explode);
+  const off = camera.position.clone().sub(controls.target);
+  off.setLength(off.length() + (dist - off.length()) * .06);
+  camera.position.copy(controls.target).add(off);
+  controls.update();
+  renderer.render(scene, camera);
+}
+</script>
+</body>
+</html>
