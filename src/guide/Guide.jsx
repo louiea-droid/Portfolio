@@ -1,6 +1,6 @@
 // The pixel guide in the bottom-left corner and its RPG-style dialog box.
 // The dialog's choices are the only navigation on screen.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPlayer, draw } from './player.js'
 
 const LABELS = { back: 'Back', next: 'Next', close: 'Close file' }
@@ -43,7 +43,8 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef }
   const el = useRef(null)
   const canvas = useRef(null)
 
-  useEffect(() => {
+  // A layout effect, so the api exists before Book's own layout effect reads it.
+  useLayoutEffect(() => {
     draw(canvas.current, 'idle')
     const player = createPlayer(canvas.current, reduce())
     if (apiRef) apiRef.current = { el: el.current, canvas: canvas.current, player }

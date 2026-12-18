@@ -1,18 +1,16 @@
 // Each page's visual: the print, the photo grade, the Fusion-style viewport (the 3D room's
 // fallback without WebGL2), the code panel and the phone.
 import { useEffect, useRef, useState } from 'react'
-import { L, A, A_HOLE } from './scene/monogram.js'
 import { setFrame as setTimelineFrame, setPartHidden, setPartHover } from './scene/controls.js'
-import { model3d } from './content.js'
+import { model3d, profile } from './content.js'
 
-const pts = (p) => p.map(([x, y]) => `${x},${2 - y}`).join(' ')
-const MARK_PATH = [L, A, A_HOLE].map((p) => `M${pts(p)}Z`).join(' ')
-
-// The LA mark as SVG, drawn from the same outlines the 3D scene extrudes.
-export function Mark({ fill = 'currentColor', className }) {
+// Louie's name set as a two-line mark (the print's ink layers, the phone's logo).
+export function Mark({ className }) {
+  const [first, ...rest] = profile.name.split(' ')
   return (
-    <svg className={className} viewBox="-0.1 -0.1 3.25 2.2" aria-hidden="true">
-      <path d={MARK_PATH} fill={fill} fillRule="evenodd" />
+    <svg className={`mark ${className ?? ''}`} viewBox="-4 0 384 150" aria-hidden="true">
+      <text x="0" y="62" fontSize="70">{first}</text>
+      <text x="0" y="132" fontSize="70">{rest.join(' ')}</text>
     </svg>
   )
 }
@@ -46,10 +44,10 @@ export function PosterVisual() {
       <div className="static poster-art">
         <svg width="0" height="0" aria-hidden="true">
           <defs>
-            <pattern id="dots" width="0.09" height="0.09" patternUnits="userSpaceOnUse">
-              <circle cx="0.045" cy="0.045" r="0.034" fill="#fff" />
+            <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse">
+              <circle cx="4.5" cy="4.5" r="3.4" fill="#fff" />
             </pattern>
-            <mask id="halftone"><rect x="-1" y="-1" width="6" height="5" fill="url(#dots)" /></mask>
+            <mask id="halftone"><rect x="-100" y="-100" width="600" height="500" fill="url(#dots)" /></mask>
           </defs>
         </svg>
         <Mark className="ink ink-yellow" />
