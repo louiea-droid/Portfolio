@@ -1,9 +1,37 @@
 // The six pages of the folder and what's on each. Each page is a full-screen sheet that
 // scrolls inside itself; Book turns them.
 import { chapters, projects, profile, process, stack, experience, about, quotes, model3d } from '../content.js'
-import { PAGES } from './book.js'
+import { lazy, Suspense } from 'react'
+import { PAGES, roomSteps } from './book.js'
 import { ProjectCards, Contact, Compare } from '../work.jsx'
 import { EditorVisual, CodeVisual, DeviceVisual } from '../visuals.jsx'
+
+const Room = lazy(() => import('../room/Room.jsx'))
+const webgl2 = typeof document !== 'undefined' && !!document.createElement('canvas').getContext('webgl2')
+const STEPS = roomSteps(model3d)
+
+// The 3D room's own controls: a Fusion-style part list (jumps the tutorial) and the step bar.
+// room = { step, onStep, active } from Book.
+function RoomUI({ step, onStep, active }) {
+  const s = STEPS[step]
+  return (
+    <>
+      {webgl2 && <Suspense fallback={null}><Room focus={s.focus} explode={s.explode} active={active} /></Suspense>}
+      <nav className="parts" aria-label="FLOSR parts">
+        <p className="parts-title">Parts</p>
+        <button type="button" onClick={() => onStep(1)} aria-current={step === 1 ? 'step' : undefined}>
+          <span aria-hidden="true">0</span>All parts
+        </button>
+        {model3d.parts.map((p, i) => (
+          <button key={p.node} type="button" onClick={() => onStep(i + 2)} aria-current={step === i + 2 ? 'step' : undefined}>
+            <span aria-hidden="true">{i + 1}</span>{p.label}
+          </button>
+        ))}
+      </nav>
+      <div className="room-steps" aria-hidden="true">{STEPS.map((_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
+    </>
+  )
+}
 
 const chapter = (id) => chapters.find((c) => c.id === id)
 const inChapter = (id) => projects.filter((p) => p.chapter === id)
@@ -45,7 +73,7 @@ function Body({ id, page, onOpen, room }) {
             <h2 id={`title-${id}`} tabIndex={-1}>{model3d.name}</h2>
             <p>{model3d.revision}, modelled in Fusion 360</p>
           </div>
-          {room}
+          <RoomUI {...room} />
         </>
       )
     case 'web':

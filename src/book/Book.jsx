@@ -9,7 +9,6 @@ import { createRing } from './ring.js'
 import { playOpening, playClosing, restTransform } from './opening.js'
 import Guide from '../guide/Guide.jsx'
 import { CaseDialog } from '../work.jsx'
-import { ViewportVisual } from '../visuals.jsx'
 
 const STEPS = roomSteps(model3d)
 const TURN = 1250
@@ -55,6 +54,8 @@ export default function Book({ onTurn }) {
     setPos({ page: 0, step: 0 })
     history.pushState(null, '', hashFor(0))
     onTurn?.(0)
+    import('../room/Room.jsx') // warm the 3D room while the opening plays
+    fetch(model3d.file).catch(() => {})
     opening.current = playOpening(els(), { reduce: reduce() })
     await opening.current
     opening.current = null
@@ -139,14 +140,14 @@ export default function Book({ onTurn }) {
       else if (e.key === 'Escape') step(0)
     }
     const onWheel = (e) => {
-      if (modal() || e.target.closest?.('.room .parts')) return
+      if (modal() || e.target.closest?.('.parts')) return
       const d = gate(performance.now(), e.deltaY, e.deltaX)
       if (phase === 'closed') { if (d > 0) openFile(); return }
       if (d && phase === 'open' && !busy.current && atEdge(sheets.current[pos.page], d)) step(d)
     }
     const onTouchStart = (e) => {
       const t = e.touches[0]
-      touch.current = e.target.closest?.('.room canvas, .room .parts') ? null : { x: t.clientX, y: t.clientY }
+      touch.current = e.target.closest?.('.room canvas, .parts') ? null : { x: t.clientX, y: t.clientY }
     }
     const onTouchEnd = (e) => {
       const s = touch.current
@@ -201,7 +202,7 @@ export default function Book({ onTurn }) {
   return (
     <>
       <Cover stageRef={stageRef} bookRef={bookRef} coverRef={coverRef} photoRef={photoRef} ringRef={ringRef} onOpen={openFile} hint={phase === 'closed'} />
-      <Pages page={page} delays={delays} onOpen={setOpen} room={<ViewportVisual />} sheetRefs={sheets}
+      <Pages page={page} delays={delays} onOpen={setOpen} room={{ step: pos.step, active: inRoom && phase === 'open', onStep: (n) => move({ page: ROOM, step: n }) }} sheetRefs={sheets}
         className={inRoom ? 'dark' : ''} />
       <p className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`}>
         C:\ Louie Apolinario \ {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
