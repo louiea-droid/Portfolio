@@ -1,6 +1,7 @@
 // The pixel guide in the bottom-left corner and its RPG-style dialog box.
-// The dialog's choices are the only navigation on screen. Clicking or right-clicking him opens
-// a small menu of things he can do (dance, jump, ...); right-clicking anywhere else runs him there (Book). Book can walk him around (data-flip puts
+// The dialog's choices are the only navigation on screen. The box tucks away 3 s after a line
+// has finished (not while hovered); clicking him brings it back. Right-clicking him opens a menu
+// of things he can do (dance, jump, ...); right-clicking anywhere else runs him there (Book). Book can walk him around (data-flip puts
 // his dialog box on his left).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPlayer, draw } from './player.js'
@@ -38,10 +39,19 @@ function Actions({ edge, onPick, onClose }) {
 
 // One line of dialog. Keyed by its text in Guide, so a new line starts typing from zero.
 // instant: show the whole line at once (project info is read, not watched).
-function Bubble({ text, tag, choices, onChoice, instant }) {
+const HIDE_AFTER = 3000
+
+function Bubble({ text, tag, choices, onChoice, instant, onHide }) {
   const [n, setN] = useState(() => (instant || reduce() ? text.length : 0))
   const done = n >= text.length
   const box = useRef(null)
+  const [hover, setHover] = useState(false)
+
+  useEffect(() => {
+    if (!done || hover) return
+    const t = setTimeout(() => onHide(box.current.contains(document.activeElement)), HIDE_AFTER)
+    return () => clearTimeout(t)
+  }, [done, hover, onHide])
 
   useEffect(() => {
     if (done) return
@@ -54,7 +64,8 @@ function Bubble({ text, tag, choices, onChoice, instant }) {
   }, [done])
 
   return (
-    <div className="bubble" ref={box} onClick={() => setN(text.length)}>
+    <div className="bubble" ref={box} onClick={() => setN(text.length)}
+      onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
       <b>{tag}</b>
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">{text.slice(0, n)}</span>
@@ -78,6 +89,16 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, 
   const [menu, setMenu] = useState(null) // null, or 'edge' when he's too near the left edge for the menu to open on his left
   const openMenu = () => setMenu(el.current.getBoundingClientRect().left < 220 ? 'edge' : 'side')
   const close = useCallback((refocus) => { setMenu(null); if (refocus === true) me.current?.focus() }, [])
+  // The line whose box is tucked away. A new line shows again; so does the same line after a
+  // pause (text goes null between pages), hence the reset below.
+  const key = tag + text
+  const [hidden, setHidden] = useState(null)
+  const [again, setAgain] = useState(null) // a line brought back shows in full, not typed again
+  if (!text && hidden) setHidden(null)
+  const hide = useCallback((hadFocus) => {
+    if (hadFocus) me.current?.focus({ preventScroll: true }) // keyboard users land on him, Enter brings it back
+    setHidden(key)
+  }, [key])
 
   // A layout effect, so the api exists before Book's own layout effect reads it.
   useLayoutEffect(() => {
@@ -90,14 +111,14 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, 
 
   return (
     <div className="guide" ref={el}>
-      <button type="button" className="guide-me" ref={me} aria-label="Louie, pixel guide: things he can do"
+      <button type="button" className="guide-me" ref={me} aria-label="Louie, pixel guide. Click to show what he says; right-click for things he can do"
         aria-expanded={!!menu} aria-controls="guide-actions"
-        onClick={() => (menu ? setMenu(null) : openMenu())} onContextMenu={(e) => { e.preventDefault(); openMenu() }}>
+        onClick={() => { setMenu(null); if (hidden) { setAgain(hidden); setHidden(null) } }} onContextMenu={(e) => { e.preventDefault(); openMenu() }}>
         <canvas ref={canvas} />
       </button>
       {menu && <Actions edge={menu === 'edge'} onClose={close} onPick={(id) => { setMenu(null); player.current[id]() }} />}
       <div role="status">
-        {text && <Bubble key={tag + text} text={text} tag={tag} choices={choices} onChoice={onChoice} instant={instant} />}
+        {text && hidden !== key && <Bubble key={key} text={text} tag={tag} choices={choices} onChoice={onChoice} instant={instant || again === key} onHide={hide} />}
       </div>
     </div>
   )

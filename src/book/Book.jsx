@@ -258,7 +258,7 @@ export default function Book({ onTurn }) {
       e.preventDefault()
       const g = guideApi.current
       const to = runTo(e.clientX, e.clientY, { w: g.el.offsetWidth, h: g.el.offsetHeight }, innerWidth, innerHeight, Math.min(360, innerWidth * 0.4))
-      if (await walkGuide(to, to.x + g.el.offsetWidth / 2 > e.clientX, true)) g.player.idle()
+      if (await walkGuide(to, to.x + g.el.offsetWidth / 2 > e.clientX, true)) g.player.hop() // lands with a jump
     }
     addEventListener('contextmenu', onRunHere)
     addEventListener('guide:dance', onDance)
