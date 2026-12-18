@@ -1,14 +1,14 @@
 // The pixel guide in the bottom-left corner and its RPG-style dialog box.
 // The dialog's choices are the only navigation on screen. The box tucks away 3 s after a line
 // has finished (not while hovered); clicking him brings it back. Right-clicking him opens a menu
-// of things he can do (dance, jump, ...); right-clicking anywhere else runs him there (Book). Book can walk him around (data-flip puts
+// of things he can do (dance, jump, ...); 'Move somewhere' lets you click a spot and he runs there (Book). Book can walk him around (data-flip puts
 // his dialog box on his left).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPlayer, draw } from './player.js'
 
 const LABELS = { back: 'Back', next: 'Next', close: 'Close file' }
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const ACTIONS = [['wave', 'Wave'], ['dance', 'Dance'], ['hop', 'Jump'], ['pose', 'Strike a pose'],
+const ACTIONS = [['move', 'Move somewhere'], ['wave', 'Wave'], ['dance', 'Dance'], ['hop', 'Jump'], ['pose', 'Strike a pose'],
   ['think', 'Think'], ['salute', 'Salute'], ['point', 'Point'], ['tumble', 'Fall over'], ['sit', 'Sit down']]
 
 // The actions menu. Arrow keys move, Escape closes (both kept from Book's page keys).
@@ -116,7 +116,7 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, 
         onClick={() => { setMenu(null); if (hidden) { setAgain(hidden); setHidden(null) } }} onContextMenu={(e) => { e.preventDefault(); openMenu() }}>
         <canvas ref={canvas} />
       </button>
-      {menu && <Actions edge={menu === 'edge'} onClose={close} onPick={(id) => { setMenu(null); player.current[id]() }} />}
+      {menu && <Actions edge={menu === 'edge'} onClose={close} onPick={(id) => { setMenu(null); if (id === 'move') dispatchEvent(new Event('guide:pick')); else player.current[id]() }} />}
       <div role="status">
         {text && hidden !== key && <Bubble key={key} text={text} tag={tag} choices={choices} onChoice={onChoice} instant={instant || again === key} onHide={hide} />}
       </div>

@@ -46,6 +46,7 @@ export const guide = {
   graphic: "Hi, I'm Louie. I'll show you around. Scroll, swipe or press → to turn the pages. First up: posters and social graphics.",
   // On the graphic page he waits at the side; this is what he says after you deselect a poster.
   graphicPick: "Click any poster and I'll walk over and tell you about it.",
+  movePick: 'Click where you want me to go. Esc cancels.',
   image: 'My photo and video work.',
   web: "Sites I've built. Open one to see how it works.",
   ui: 'How I plan screens before I build them.',

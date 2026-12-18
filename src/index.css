@@ -110,20 +110,24 @@ button, input, textarea { font: inherit; color: inherit; }
 .inside { position: fixed; inset: 0; z-index: 10; perspective: 1500px; perspective-origin: 35% 50%; background: var(--ink); }
 .sheet {
   position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
-  transform-origin: left center; backface-visibility: hidden; will-change: transform;
+  transform-origin: left center; backface-visibility: hidden; will-change: transform, translate;
   transition: transform 1.25s cubic-bezier(.65, 0, .35, 1), filter 1.25s cubic-bezier(.65, 0, .35, 1);
   background: var(--bg); color: var(--fg);
+  box-shadow: 0 40px 90px -20px #000a; /* only seen while the camera pulls back */
   padding: clamp(72px, 12vh, 128px) 9vw clamp(220px, 32vh, 280px) max(6vw, 160px); /* bottom: clear the guide's dialog */
   display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 5vw; align-items: center;
 }
 /* The fold shadow that sweeps across a turning page */
 .sheet::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.25s;
-  background: linear-gradient(90deg, #0000 40%, #0003 85%, #0006);
+  content: ''; position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 5;
+  transition: opacity 1.25s, background-position 0.9s cubic-bezier(.4, 0, .2, 1);
+  transition-delay: inherit;
+  /* a light band that sweeps across as the page lifts, then the fold shadow */
+  background: linear-gradient(100deg, #0000 30%, #fff3 42%, #0000 52%, #0003 80%, #0007) 100% 0 / 300% 100%;
 }
-.sheet.below { transform: translateZ(-160px) translateX(2%); filter: brightness(.72); }
+.sheet.below { transform: translateZ(-240px) translateX(3%) rotateY(-3deg); filter: brightness(.6); }
 .sheet.turned { transform: rotateY(-180deg) translateZ(1px); pointer-events: none; }
-.sheet.turned::after { opacity: 1; }
+.sheet.turned::after { opacity: 1; background-position: 0 0; }
 
 /* Where you are, like an Explorer address bar */
 .crumb {
@@ -136,6 +140,10 @@ button, input, textarea { font: inherit; color: inherit; }
 /* ---------- The pixel guide and its dialog box ---------- */
 
 /* The frame is 60 x 72 with him in the middle half, so the box starts at the screen edge. */
+/* The floor portal he drops through into and out of the 3D room (Book portalTurn) */
+.floor-portal { position: fixed; z-index: 29; aspect-ratio: 1; image-rendering: pixelated; display: none; pointer-events: none; filter: drop-shadow(0 0 14px rgb(139 156 255 / 0.6)); }
+/* 'Move somewhere': the next click picks his spot */
+html.picking, html.picking * { cursor: crosshair !important; }
 .guide { position: fixed; z-index: 30; left: 0; bottom: 34px; height: min(210px, 30vh); aspect-ratio: 60 / 72; pointer-events: none; }
 .guide canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 /* He is a button: click or right-click opens his actions menu. */

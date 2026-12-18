@@ -7,6 +7,7 @@ import Pages from './Pages.jsx'
 import Cover from './Cover.jsx'
 import { createRing } from './ring.js'
 import { playOpening, playClosing, restTransform } from './opening.js'
+import { M } from '../guide/player.js'
 import Guide from '../guide/Guide.jsx'
 
 const STEPS = roomSteps(model3d)
@@ -45,6 +46,9 @@ export default function Book({ onTurn }) {
   const [spot, setSpot] = useState(null)
   const at = useRef({ x: 0, y: 0 })
   const walking = useRef(null)
+  const picking = useRef(false) // 'Move somewhere': the next click is where he runs
+  const floorRef = useRef(null)
+  const floor = useRef(null)
 
   const els = () => ({
     stage: stageRef.current, book: bookRef.current, cover: coverRef.current, photo: photoRef.current,
@@ -129,10 +133,11 @@ export default function Book({ onTurn }) {
   useLayoutEffect(() => {
     const { stage, book, inside, guide: g } = els()
     ring.current = { el: ringRef.current, ...createRing(ringRef.current) }
+    floor.current = createRing(floorRef.current)
     book.style.transform = restTransform(book)
     if (start.work) { stage.style.visibility = 'hidden'; g.player.idle() }
     else { inside.style.visibility = 'hidden'; g.el.style.display = 'none' }
-    return () => ring.current.stop()
+    return () => { ring.current.stop(); floor.current.stop() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Resizing keeps the closed folder centred. The open guide's corner is plain CSS.
@@ -145,6 +150,43 @@ export default function Book({ onTurn }) {
     addEventListener('resize', onResize)
     return () => removeEventListener('resize', onResize)
   })
+
+  // Into or out of the 3D room he drops through a portal in the floor while the page turns,
+  // then comes up out of it on the new page. Resolves once he's standing again.
+  async function portalTurn(ms) {
+    const g = guideApi.current, p = floorRef.current
+    if (!g) return
+    if (at.current.x || at.current.y) await walkGuide({ x: 0, y: 0, flip: false }, false, true) // runs back to his corner first
+    const rect = g.el.getBoundingClientRect(), h = rect.height
+    Object.assign(p.style, { left: `${rect.left + rect.width / 2}px`, top: `${rect.bottom - h * 0.03}px`, width: `${h * 0.8}px`, display: 'block' })
+    floor.current.start()
+    const ring = (dir) => p.animate([
+      { transform: 'translate(-50%,-50%) scaleY(.3) scale(0)' },
+      { transform: 'translate(-50%,-50%) scaleY(.3) scale(1.15)', offset: 0.7 },
+      { transform: 'translate(-50%,-50%) scaleY(.3) scale(1)' },
+    ], { duration: 300, easing: 'steps(6)', direction: dir, fill: 'forwards' }).finished
+    // Sinking: he moves down while a clip keeps the floor line still, so he vanishes into the ring.
+    const sunk = { transform: `translateY(${h}px)`, clipPath: 'inset(0 0 100% 0)' }
+    g.player.face(false)
+    await ring('normal')
+    g.player.play([...M.jump.slice(0, 3), ...M.portal], 75)
+    const down = g.el.animate([{ transform: 'translateY(0)', clipPath: 'inset(0 0 0 0)' },
+      { transform: 'translateY(-24px)', clipPath: 'inset(0 0 0 0)', offset: 0.3 }, sunk],
+    { duration: 560, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' })
+    await down.finished
+    await ring('reverse')
+    await new Promise((r) => setTimeout(r, Math.max(0, ms - 1300)))
+    // Out the other side.
+    await ring('normal')
+    g.player.play([M.jump[2], ...M.jump.slice(3)], 110)
+    const up = g.el.animate([sunk, { transform: 'translateY(-18px)', clipPath: 'inset(0 0 0 0)', offset: 0.7 },
+      { transform: 'translateY(0)', clipPath: 'inset(0 0 0 0)' }], { duration: 480, easing: 'cubic-bezier(.2,.7,.3,1)' })
+    down.cancel()
+    await up.finished
+    await ring('reverse')
+    floor.current.stop()
+    p.style.display = ''
+  }
 
   // Turn to `next` ({page, step}). A step change inside the 3D room doesn't turn a sheet.
   function move(next, push = true) {
@@ -163,26 +205,37 @@ export default function Book({ onTurn }) {
     setDelays(Object.fromEntries(order.map((o) => [o.index, r ? 0 : o.delay])))
     setTalking(false)
     setSpot(null)
-    if (at.current.x || at.current.y) home()
+    const portal = !r && (next.page === ROOM || from === ROOM)
+    if (!portal && (at.current.x || at.current.y)) home()
     setPos(next)
     if (push) history.pushState(null, '', hashFor(next.page))
     onTurn?.(next.page)
+    // Camera dolly: the whole stack pulls back into space while the page arcs over, then pushes
+    // into the new page. Uses the translate property, so it composes with the sheets' CSS transform.
+    if (!r) {
+      const out = { translate: '0 0 -30vw', easing: 'linear' }
+      for (const s of sheets.current) s?.animate([{ translate: '0 0 0', easing: 'cubic-bezier(.4,0,.2,1)' }, { ...out, offset: 0.32 },
+        { ...out, offset: 0.62, easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0 0' }], { duration: TURN + gap })
+    }
     const g = guideApi.current
+    const arrive = async () => {
+      if (PAGES[next.page] === 'graphic' && !(await toSide())) return
+      g?.player.point()
+      setTalking(true)
+    }
+    const done = () => {
+      busy.current = false
+      document.getElementById(`title-${PAGES[next.page]}`)?.focus({ preventScroll: true })
+    }
+    if (portal) return void portalTurn(TURN + gap).catch(() => {}).finally(() => { done(); arrive() })
     g?.el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-46px)', offset: 0.4 }, { transform: 'translateY(0)' }],
       { duration: r ? 1 : 700 + gap, easing: 'cubic-bezier(.3,.7,.4,1)' })
     // He jumps with the page; skipping several pages, he runs.
     g?.player.face(false)
     if (order.length > 1) g?.player.run(2 + order.length)
     else g?.player.jump((700 + gap) / 5)
-    setTimeout(async () => {
-      if (PAGES[next.page] === 'graphic' && !(await toSide())) return
-      g?.player.point()
-      setTalking(true)
-    }, r ? 0 : 950 + gap)
-    setTimeout(() => {
-      busy.current = false
-      document.getElementById(`title-${PAGES[next.page]}`)?.focus({ preventScroll: true })
-    }, r ? 300 : TURN + gap)
+    setTimeout(arrive, r ? 0 : 950 + gap)
+    setTimeout(done, r ? 300 : TURN + gap)
   }
   const step = (d) => move(go(pos, d, STEPS.length))
 
@@ -193,6 +246,7 @@ export default function Book({ onTurn }) {
     const onKey = (e) => {
       poke()
       if (phase === 'opening' && e.key === 'Escape') return opening.current?.skip()
+      if (picking.current && e.key === 'Escape') return stopPick()
       if (modal() || ownsKey(e.target, e.key)) return
       if (phase === 'closed') {
         if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFile() }
@@ -250,17 +304,30 @@ export default function Book({ onTurn }) {
       g.player.point()
     }
     addEventListener('guide:present', onPresent)
-    // Right-click anywhere in the open file: he runs there. Not on phones (long-press), not on
-    // him (his own menu), and links and form fields keep the browser's menu.
-    const onRunHere = async (e) => {
-      if (phase !== 'open' || busy.current || narrow() || modal()) return
-      if (e.target.closest?.('.guide, a, input, textarea, select, [contenteditable]')) return
+    // 'Move somewhere' in his right-click menu: the next click in the open file is where he runs.
+    // That click does nothing else (no button, no drawing). Escape or a click on him cancels.
+    const stopPick = () => { picking.current = false; document.documentElement.classList.remove('picking'); setSpot(null) }
+    const onPick = () => {
+      if (phase !== 'open' || busy.current) return
+      picking.current = true
+      document.documentElement.classList.add('picking')
+      setTalking(true)
+      setSpot({ tag: 'Louie', text: guide.movePick })
+    }
+    const onPickDown = (e) => { if (picking.current) e.stopPropagation() }
+    const onPickClick = async (e) => {
+      if (!picking.current) return
       e.preventDefault()
+      e.stopPropagation()
+      stopPick()
       const g = guideApi.current
+      if (e.target.closest?.('.guide') || busy.current) return
       const to = runTo(e.clientX, e.clientY, { w: g.el.offsetWidth, h: g.el.offsetHeight }, innerWidth, innerHeight, Math.min(360, innerWidth * 0.4))
       if (await walkGuide(to, to.x + g.el.offsetWidth / 2 > e.clientX, true)) g.player.hop() // lands with a jump
     }
-    addEventListener('contextmenu', onRunHere)
+    addEventListener('guide:pick', onPick)
+    addEventListener('pointerdown', onPickDown, true)
+    addEventListener('click', onPickClick, true)
     addEventListener('guide:dance', onDance)
     addEventListener('pointerdown', onPointer)
     addEventListener('keydown', onKey)
@@ -275,7 +342,9 @@ export default function Book({ onTurn }) {
       removeEventListener('pointerdown', onPointer)
       removeEventListener('guide:dance', onDance)
       removeEventListener('guide:present', onPresent)
-      removeEventListener('contextmenu', onRunHere)
+      removeEventListener('guide:pick', onPick)
+      removeEventListener('pointerdown', onPickDown, true)
+      removeEventListener('click', onPickClick, true)
       removeEventListener('keydown', onKey)
       removeEventListener('wheel', onWheel)
       removeEventListener('touchstart', onTouchStart)
@@ -288,8 +357,8 @@ export default function Book({ onTurn }) {
 
   const { page } = pos
   const inRoom = page === ROOM
-  const said = PAGES[page] === 'graphic' ? spot : null
-  const text = !talking || phase !== 'open' ? null : inRoom ? STEPS[pos.step].text : said?.text ?? guide[PAGES[page]]
+  const said = spot // a presented artwork or the 'Move somewhere' prompt
+  const text = !talking || phase !== 'open' ? null : said?.text ?? (inRoom ? STEPS[pos.step].text : guide[PAGES[page]])
   const choices = [
     ...(page > 0 || pos.step > 0 ? ['back'] : []),
     ...(page < PAGES.length - 1 ? ['next'] : []),
@@ -304,7 +373,8 @@ export default function Book({ onTurn }) {
       <p className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`}>
         C:\ Louie Apolinario \ {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
       </p>
-      <Guide text={text} tag={inRoom ? `Louie, step ${pos.step + 1} of ${STEPS.length}` : said?.tag ?? 'Louie'}
+      <canvas className="floor-portal" ref={floorRef} width="36" height="36" aria-hidden="true" />
+      <Guide text={text} tag={said?.tag ?? (inRoom ? `Louie, step ${pos.step + 1} of ${STEPS.length}` : 'Louie')}
         choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'next' ? 1 : 0)} apiRef={guideApi} instant={!!said?.info} />
     </>
   )
