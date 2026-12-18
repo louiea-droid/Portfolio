@@ -1,11 +1,13 @@
-// The closed folder on the desk: Louie's photo taped to the cover, his name, and "Open the file".
+// The closed folder lying on a desk: Louie's photo taped to the cover, his name, and "Open the file".
 // Behind the cover, the first sheet holds the pixel portal the guide jumps into (opening.js).
 import { profile } from '../content.js'
+import Desk from './Desk.jsx'
 
 export default function Cover({ stageRef, bookRef, coverRef, photoRef, ringRef, onOpen, hint }) {
   return (
     <div className="stage" ref={stageRef}>
       <div className="book" ref={bookRef}>
+        <Desk />
         <div className="back" />
         <div className="leaf page1">
           <div className="face front"><canvas className="ring" ref={ringRef} width="36" height="36" aria-hidden="true" /></div>
