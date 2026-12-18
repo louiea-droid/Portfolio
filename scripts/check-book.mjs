@@ -65,3 +65,11 @@ for (const [name, rows] of Object.entries(SPRITE.frames)) {
 }
 assert.deepEqual(Object.keys(SPRITE.frames).sort(), ['idle', 'stepL', 'stepR', 'wave'])
 console.log('sprite: ok')
+
+// content: a guide line for every page except the room (which talks through its tour), and a full tour
+import { guide, model3d } from '../src/content.js'
+for (const id of PAGES.filter((p) => p !== 'model')) assert.ok(guide[id], `guide line for ${id}`)
+assert.ok(model3d.tour.intro && model3d.tour.apart && model3d.tour.outro)
+assert.equal(roomSteps(model3d).length, model3d.parts.length + 3)
+assert.ok(roomSteps(model3d).every((s) => !/[{}]/.test(s.text)), 'no placeholder braces')
+console.log('content: ok')

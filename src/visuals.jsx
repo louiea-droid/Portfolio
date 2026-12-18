@@ -1,8 +1,8 @@
-// Per-chapter visuals. `.static` parts are the no-WebGL / loading fallback and
-// are hidden once the 3D scene is running (html.webgl). Controls always show.
+// Each page's visual: the print, the photo grade, the Fusion-style viewport (the 3D room's
+// fallback without WebGL2), the code panel and the phone.
 import { useEffect, useRef, useState } from 'react'
 import { L, A, A_HOLE } from './scene/monogram.js'
-import { grade, setGrade, setFrame as setTimelineFrame, setPartHidden, setPartHover } from './scene/controls.js'
+import { setFrame as setTimelineFrame, setPartHidden, setPartHover } from './scene/controls.js'
 import { model3d } from './content.js'
 
 const pts = (p) => p.map(([x, y]) => `${x},${2 - y}`).join(' ')
@@ -38,10 +38,6 @@ function usePointerVars(ref) {
   }, [ref])
 }
 
-export function GlossVisual() {
-  return <div className="static gloss"><Mark /></div>
-}
-
 export function PosterVisual() {
   const ref = useRef(null)
   usePointerVars(ref)
@@ -66,44 +62,29 @@ export function PosterVisual() {
 }
 
 const SLIDERS = [
-  { key: 'hue', label: 'Hue', min: -180, max: 180, step: 1, unit: '°' },
+  { key: 'hue', label: 'Hue', min: -180, max: 180, step: 1 },
   { key: 'contrast', label: 'Contrast', min: 0.5, max: 1.5, step: 0.01 },
   { key: 'exposure', label: 'Exposure', min: 0.5, max: 1.5, step: 0.01 },
-  { key: 'blend', label: 'Layer spread', min: 0, max: 1, step: 0.01 },
 ]
 
-export function EditorVisual() {
-  const ref = useRef(null)
-  const [values, setValues] = useState(() => ({ ...grade }))
-  const [playhead, setPlayhead] = useState(30)
-
-  const set = (key, v) => {
-    setGrade(key, v)
-    ref.current.closest('.chapter').style.setProperty(`--${key}`, v)
-    setValues((s) => ({ ...s, [key]: v }))
-  }
-
+// Grades a real photo live with CSS filters. Without a photo there is nothing to grade: render nothing.
+export function EditorVisual({ src, alt }) {
+  const [v, setV] = useState({ hue: 0, contrast: 1, exposure: 1 })
+  if (!src) return null
   return (
-    <div className="editor" ref={ref}>
-      <div className="static editor-art">
-        {[0, 1, 2, 3].map((i) => <Mark key={i} className="layer" fill={`hsl(${230 + i * 40} 80% 62%)`} />)}
-      </div>
+    <div className="editor">
+      <img className="editor-photo" src={src} alt={alt ?? ''} loading="lazy"
+        style={{ filter: `hue-rotate(${v.hue}deg) contrast(${v.contrast}) brightness(${v.exposure})` }} />
       <div className="panel">
         <p className="panel-title">Adjustments</p>
         {SLIDERS.map((s) => (
           <label key={s.key} className="slider">
             <span>{s.label}</span>
-            <output>{s.key === 'hue' ? `${values[s.key]}°` : Number(values[s.key]).toFixed(2)}</output>
-            <input type="range" aria-label={s.label} min={s.min} max={s.max} step={s.step} value={values[s.key]}
-              onChange={(e) => set(s.key, Number(e.target.value))} />
+            <output>{s.key === 'hue' ? `${v.hue}°` : v[s.key].toFixed(2)}</output>
+            <input type="range" min={s.min} max={s.max} step={s.step} value={v[s.key]}
+              onChange={(e) => setV((o) => ({ ...o, [s.key]: Number(e.target.value) }))} />
           </label>
         ))}
-        <label className="clips">
-          <span>Timeline</span>
-          <output>{`00:${String(Math.round(playhead / 4)).padStart(2, '0')}`}</output>
-          <input type="range" min="0" max="100" value={playhead} onChange={(e) => setPlayhead(Number(e.target.value))}
-            aria-hidden="true" tabIndex={-1} />
-        </label>
       </div>
     </div>
   )
@@ -170,35 +151,24 @@ export function ViewportVisual() {
   )
 }
 
-// Real code: this is how src/scene/Scene.jsx builds the object.
-const CODE = `const v = ([x, y]) => new Vector2(x, y)
-const shape = (pts) => new Shape(pts.map(v))
+// Real code: the function in src/book/book.js that decides which sheets flip, and when.
+const CODE = `export function turnOrder(from, to, gap = 110) {
+  const out = []
+  if (to > from) for (let i = from; i < to; i++) out.push({ index: i, delay: (i - from) * gap })
+  else for (let i = from - 1; i >= to; i--) out.push({ index: i, delay: (from - 1 - i) * gap })
+  return out
+}`
 
-const a = shape(A)
-a.holes.push(new Path(A_HOLE.map(v)))
-
-const geometry = new ExtrudeGeometry(
-  [shape(L), a],
-  { depth: 0.8, bevelEnabled: true,
-    bevelSize: 0.06, bevelThickness: 0.08 },
-)
-geometry.center()
-
-<mesh geometry={geometry}>
-  <meshPhysicalMaterial clearcoat={1}
-    iridescence={1} metalness={1} />
-</mesh>`
-
-export function CodeVisual() {
+// The code types itself out while its page is open (play).
+export function CodeVisual({ play }) {
   return (
     <div className="code">
-      <div className="code-bar"><span>Scene.jsx</span></div>
-      <pre className="reveal type"><code>
+      <div className="code-bar"><span>book.js</span></div>
+      <pre className={`type${play ? ' in' : ''}`}><code>
         {CODE.split('\n').map((line, i) => (
           <span key={i} style={{ '--i': i, '--n': Math.max(line.length, 1) }}>{line || ' '}{'\n'}</span>
         ))}
       </code></pre>
-      <div className="static code-art"><Mark className="wire" /></div>
     </div>
   )
 }

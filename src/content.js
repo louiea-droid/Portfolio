@@ -15,7 +15,7 @@ export const profile = {
   email: 'eiuol.web@gmail.com',
 }
 
-// The story, in page order. `id` must match CHAPTERS in src/scene/progress.js.
+// The pages of the folder, in order. `intro` is the cover; each other `id` is that page's URL hash (#web).
 export const chapters = [
   { id: 'intro', title: profile.name, lede: profile.pitch },
   {
@@ -24,15 +24,15 @@ export const chapters = [
   },
   {
     id: 'image', number: '02', nav: 'Photo and video', title: 'Photo and video editing',
-    lede: 'I shot and edited portraits, food and events as a freelancer for three years, and I still edit photos and video for church presentations. Try the sliders: they grade the object live.',
+    lede: 'I shot and edited portraits, food and events as a freelancer for three years, and I still edit photos and video for church presentations.',
   },
   {
     id: 'model', number: '03', nav: '3D', title: '3D modelling and animation',
-    lede: 'I model and animate in Blender and design products in Fusion 360. The device in the viewport is FLOSR, my own design. Drag the timeline to explode it, or hide parts from the browser panel.',
+    lede: 'I model and animate in Blender and design products in Fusion 360. This is FLOSR, my own design.',
   },
   {
     id: 'web', number: '04', nav: 'Web', title: 'Web development',
-    lede: "React, plain JavaScript, Tailwind, Supabase and Firebase. This site is an example: the code next to the object is the code that builds it.",
+    lede: "React, plain JavaScript, Tailwind, Supabase and Firebase. This site is an example: the code on this page is the code that turns its pages.",
   },
   {
     id: 'ui', number: '05', nav: 'UI and UX', title: 'UI and UX design',
@@ -40,6 +40,15 @@ export const chapters = [
   },
   { id: 'contact', number: '06', nav: 'About', title: 'About me' },
 ]
+
+// What the pixel guide says on each page. Drafts: edit freely. (The 3D page talks through model3d.tour.)
+export const guide = {
+  graphic: "Hi, I'm Louie. I'll show you around. Scroll, swipe or press → to turn the pages. First up: posters and social graphics.",
+  image: 'My photo and video work.',
+  web: "Sites I've built. Open one to see how it works.",
+  ui: 'How I plan screens before I build them.',
+  contact: "That's the real me. Send a message if you'd like to work together.",
+}
 
 // `chapter` places each project in the story. Optional media (files in /public, paths start with '/'):
 //   compare: { before: '/work/x-raw.jpg', after: '/work/x.jpg', alt: '...' }   before/after slider
@@ -117,12 +126,12 @@ export const projects = [
     chapter: 'web',
     name: 'Mr. Brew',
     title: 'Website for a tea and coffee house',
-    summary: 'Menu, story, coffee cart bookings and gallery for Mr. Brew in Zamboanga City.',
+    summary: 'Client site for a Zamboanga City cafe: menu, story, gallery and coffee cart bookings.',
     details:
-      'A website for Mr. Brew Tea & Coffee in Tetuan, Zamboanga City. Visitors can browse the full coffee, tea and food menu with prices, read the story behind the brand, see the gallery, find the shop and book the mobile coffee cart for events.',
+      'Client work: I built the website for Mr. Brew Tea & Coffee in Tetuan, Zamboanga City. Visitors can browse the full coffee, tea and food menu with prices, read the story behind the brand, see the gallery, find the shop and book the mobile coffee cart for events.',
     role: 'Design and development',
     year: '2026',
-    outcome: 'Live at mr-brew.vercel.app',
+    outcome: 'Delivered to the client, live at mr-brew.vercel.app',
     image: '/work/mr-brew.webp',
     alt: 'Mr. Brew home page: "Where every cup tells a story" next to a photo of four drinks',
     links: [{ label: 'Live site', url: 'https://mr-brew.vercel.app/' }],
@@ -146,10 +155,10 @@ export const projects = [
     id: 'portfolio',
     chapter: 'ui',
     name: 'This portfolio',
-    title: 'A portfolio told as a scroll story',
-    summary: 'One 3D object that changes with each skill as you scroll.',
+    title: 'A portfolio you open like a file',
+    summary: 'A folder, a portal and a pixel-art me who shows you around.',
     details:
-      'I designed and built this site: React, React Three Fiber and plain CSS, deployed on Vercel. The 3D object follows native scrolling instead of taking it over, and every chapter still works without WebGL.',
+      'I designed and built this site with React, React Three Fiber and plain CSS, deployed on Vercel. You open it like a file, step through a portal, and a pixel-art version of me guides you page by page. The 3D page takes my FLOSR device apart one part at a time.',
     role: 'Design and development',
     year: '2026',
     outcome: 'Designed and built solo',
@@ -162,13 +171,20 @@ export const model3d = {
   name: 'FLOSR',
   revision: 'Revision 2',
   file: '/models/flosr.glb',
+  // text: what this part does, in your words (empty shows just the name in the 3D tour)
   parts: [
-    { node: 'FLoss Body', label: 'Floss body' },
-    { node: 'cover upperback', label: 'Upper back cover' },
-    { node: 'lower back cover', label: 'Lower back cover' },
-    { node: 'top spool cover', label: 'Top spool cover' },
-    { node: 'Lower Spool Cover', label: 'Lower spool cover' },
+    { node: 'FLoss Body', label: 'Floss body', text: '' },
+    { node: 'cover upperback', label: 'Upper back cover', text: '' },
+    { node: 'lower back cover', label: 'Lower back cover', text: '' },
+    { node: 'top spool cover', label: 'Top spool cover', text: '' },
+    { node: 'Lower Spool Cover', label: 'Lower spool cover', text: '' },
   ],
+  // The guided tour in the 3D room (between 'apart' and 'outro' it visits each part).
+  tour: {
+    intro: "This is FLOSR, a device I designed in Fusion 360. Let's take it apart.",
+    apart: 'It has five parts. Drag to spin it around.',
+    outro: "And back together. That's FLOSR, Revision 2.",
+  },
 }
 
 // A real sequence, shown in the web chapter.
