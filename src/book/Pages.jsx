@@ -92,13 +92,15 @@ function Body({ id, page, onOpen, room }) {
   }
 }
 
-// page: the current page index; sheetRefs collects each sheet element for Book (scroll edges, focus).
-export default function Pages({ page, onOpen, room, sheetRefs, className = '' }) {
+// page: the current page. Sheets before it are turned, sheets after it wait below; only the current one is live.
+// delays: { [index]: ms } staggers a multi-page riffle. sheetRefs collects each sheet for Book (scroll edges).
+export default function Pages({ page, delays = {}, onOpen, room, sheetRefs, className = '' }) {
   return (
     <div className={`inside ${className}`}>
       {PAGES.map((id, i) => (
         <section key={id} id={`page-${id}`} aria-labelledby={`title-${id}`}
-          className={`sheet sheet-${id}${id === 'model' ? ' room' : ''}`} style={{ zIndex: 100 - i }}
+          className={`sheet sheet-${id}${id === 'model' ? ' room' : ''}${i < page ? ' turned' : i > page ? ' below' : ''}`}
+          style={{ zIndex: 100 - i, transitionDelay: `${delays[i] ?? 0}ms` }} inert={i !== page}
           ref={(el) => { if (sheetRefs && el) sheetRefs.current[i] = el }}>
           <Body id={id} page={page} onOpen={onOpen} room={room} />
         </section>

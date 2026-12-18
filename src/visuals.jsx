@@ -151,19 +151,22 @@ export function ViewportVisual() {
   )
 }
 
-// Real code: the function in src/book/book.js that decides which sheets flip, and when.
+// Real code: the function in src/book/book.js that decides which sheets flip and when, and the CSS that flips them.
 const CODE = `export function turnOrder(from, to, gap = 110) {
   const out = []
   if (to > from) for (let i = from; i < to; i++) out.push({ index: i, delay: (i - from) * gap })
   else for (let i = from - 1; i >= to; i--) out.push({ index: i, delay: (from - 1 - i) * gap })
   return out
-}`
+}
+
+.sheet.below { transform: translateZ(-160px) translateX(2%); filter: brightness(.72); }
+.sheet.turned { transform: rotateY(-180deg) translateZ(1px); }`
 
 // The code types itself out while its page is open (play).
 export function CodeVisual({ play }) {
   return (
     <div className="code">
-      <div className="code-bar"><span>book.js</span></div>
+      <div className="code-bar"><span>book.js + index.css</span></div>
       <pre className={`type${play ? ' in' : ''}`}><code>
         {CODE.split('\n').map((line, i) => (
           <span key={i} style={{ '--i': i, '--n': Math.max(line.length, 1) }}>{line || ' '}{'\n'}</span>
