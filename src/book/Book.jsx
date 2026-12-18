@@ -19,10 +19,11 @@ const ownsKey = (t, key) => t.closest?.('input, textarea, select, [contenteditab
   ((key === 'Enter' || key === ' ') && t.closest?.('button, a, summary'))
 
 // phase: closed (the cover) → opening → open → closing → closed.
-// A deep link (#web, #work/<id>) starts open, with no opening.
+// Every visit starts at the cover, so the portal always plays; a page link (#web) opens onto that page.
+// Only a project link (#work/<id>) skips straight in, with its case study open.
 export default function Book({ onTurn }) {
   const [start] = useState(() => fromHash(location.hash))
-  const [phase, setPhase] = useState(start.page >= 0 ? 'open' : 'closed')
+  const [phase, setPhase] = useState(start.work ? 'open' : 'closed')
   const [pos, setPos] = useState({ page: Math.max(0, start.page), step: 0 })
   const [open, setOpen] = useState(() => projects.find((p) => p.id === start.work) ?? null)
   const [talking, setTalking] = useState(true)
@@ -51,9 +52,11 @@ export default function Book({ onTurn }) {
     setPhase('opening')
     setTalking(false)
     setDelays({})
-    setPos({ page: 0, step: 0 })
-    history.pushState(null, '', hashFor(0))
-    onTurn?.(0)
+    const to = Math.max(0, fromHash(location.hash).page)
+    setPos({ page: to, step: 0 })
+    if (location.hash === hashFor(to)) history.replaceState(null, '', hashFor(to))
+    else history.pushState(null, '', hashFor(to))
+    onTurn?.(to)
     import('../room/Room.jsx') // warm the 3D room while the opening plays
     fetch(model3d.file).catch(() => {})
     opening.current = playOpening(els(), { reduce: reduce() })
@@ -85,7 +88,7 @@ export default function Book({ onTurn }) {
     const { stage, book, inside, guide: g } = els()
     ring.current = { el: ringRef.current, ...createRing(ringRef.current) }
     book.style.transform = restTransform(book)
-    if (start.page >= 0) stage.style.visibility = 'hidden'
+    if (start.work) stage.style.visibility = 'hidden'
     else { inside.style.visibility = 'hidden'; g.el.style.display = 'none' }
     return () => ring.current.stop()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
