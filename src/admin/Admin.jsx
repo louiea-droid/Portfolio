@@ -123,7 +123,7 @@ function Editor({ onLogout }) {
       </nav>
       <main className="work">
         {section === 'inbox' ? <Inbox onUnread={setUnread} />
-          : !draft ? (status.error && <button onClick={load}>Try again</button>)
+          : !draft ? (status.error && <section className="panel"><p className="error" role="alert">{status.text}</p><button onClick={load}>Try again</button></section>)
             : <Section id={section} draft={draft} update={update} />}
       </main>
     </div>
