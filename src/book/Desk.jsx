@@ -1,88 +1,123 @@
-// The desk the closed folder lies on, seen from above: a dark wood top and a few things from
-// Louie's work around the folder (coffee, a pencil, a camera, sticky notes, a phone, a plant).
+// The bulletin board the closed folder is pinned to: cork, with a few things from Louie's work
+// pinned around it (a sticky note, colour swatches, a film strip, a wireframe sketch, a blueprint,
+// a code note), joined by red yarn. Decoration only: none of it claims a project.
 // It sits inside .book's 3D space, so it tilts with the folder and the camera dives through it.
 // Positions are in folder widths (--W) from the top-left of .book; the folder covers x 1..2.
 
-function Item({ x, y, w, r = 0, children, view }) {
+const PINS = { red: '#c9463d', blue: '#4b5bd6', green: '#4f8a5b', yellow: '#e0b23a' }
+
+// x, y: top-left; w: width; vw/vh: the drawing's viewBox size; pin: its colour (at the top centre).
+const ITEMS = [
+  { id: 'note', x: 0.34, y: 0.06, w: 0.34, r: -6, vw: 100, vh: 100, pin: 'red' },
+  { id: 'swatch', x: 0.5, y: 0.44, w: 0.34, r: 7, vw: 100, vh: 120, pin: 'blue' },
+  { id: 'film', x: 2.1, y: 1.08, w: 0.58, r: 6, vw: 200, vh: 64, pin: 'yellow' },
+  { id: 'wire', x: 0.22, y: 0.9, w: 0.44, r: -4, vw: 130, vh: 90, pin: 'green' },
+  { id: 'blueprint', x: 2.16, y: 0.04, w: 0.52, r: 5, vw: 140, vh: 110, pin: 'yellow' },
+  { id: 'code', x: 2.3, y: 0.66, w: 0.3, r: -8, vw: 100, vh: 100, pin: 'red' },
+]
+// Red yarn between these pins, in order, one strand per list.
+const YARN = [['note', 'swatch', 'wire'], ['blueprint', 'code']]
+
+// Each drawing gets 8 viewBox units above it for its pin (head centred at y 6).
+const HEAD = 8
+// Where an item's pin lands on the board: its offset from the item's centre, turned with the item.
+function pinAt({ x, y, w, r, vw, vh }) {
+  const u = w / vw, top = y - HEAD * u, H = (vh + HEAD) * u, a = (r * Math.PI) / 180
+  const d = (HEAD + 6) * u - H / 2 // negative: above the centre
+  return [x + w / 2 - d * Math.sin(a), top + H / 2 + d * Math.cos(a)]
+}
+
+function Pin({ color, cx }) {
   return (
-    <svg className="desk-item" viewBox={view} aria-hidden="true"
-      style={{ '--x': x, '--y': y, '--w': w, '--r': `${r}deg` }}>
-      {children}
-    </svg>
+    <g>
+      <ellipse cx={cx + 3} cy="9" rx="6" ry="3" fill="#000" opacity=".25" />
+      <circle cx={cx} cy="6" r="6" fill={PINS[color]} />
+      <circle cx={cx - 2} cy="4" r="2" fill="#fff" opacity=".45" />
+    </g>
   )
 }
 
+const ART = {
+  note: (
+    <>
+      <rect x="4" y="4" width="86" height="86" fill="#f4d77a" />
+      <path d="M14 30h56M14 44h44M14 58h50" stroke="#a88a2c" strokeWidth="3" strokeLinecap="round" opacity=".55" />
+      <polygon points="90,72 90,90 72,90" fill="#d9b95c" />
+    </>
+  ),
+  swatch: (
+    <>
+      <rect x="4" y="4" width="92" height="112" rx="3" fill="#f6f4ee" />
+      {['#8b9cff', '#4b5bd6', '#f2b880', '#141924'].map((c, i) => <rect key={c} x="12" y={16 + i * 24} width="30" height="18" rx="2" fill={c} />)}
+      {[0, 1, 2, 3].map((i) => <rect key={i} x="50" y={22 + i * 24} width={34 - (i % 2) * 10} height="5" rx="2" fill="#c9c4b8" />)}
+    </>
+  ),
+  film: (
+    <>
+      <rect x="0" y="6" width="200" height="56" fill="#1d2029" />
+      {Array.from({ length: 12 }, (_, i) => <g key={i}><rect x={6 + i * 16} y="10" width="8" height="6" rx="1" fill="#a87a4c" /><rect x={6 + i * 16} y="52" width="8" height="6" rx="1" fill="#a87a4c" /></g>)}
+      {[0, 1, 2].map((i) => <rect key={i} x={10 + i * 64} y="20" width="56" height="28" fill={['#3b4a6b', '#6b5a48', '#4a6b5a'][i]} />)}
+    </>
+  ),
+  wire: (
+    <>
+      <rect x="2" y="4" width="126" height="84" fill="#fbfaf6" />
+      <path d="M2 22h126" stroke="#e08a8a" strokeWidth="1.2" />
+      {[34, 46, 58, 70, 82].map((y) => <path key={y} d={`M2 ${y}h126`} stroke="#a9c0e6" strokeWidth=".8" />)}
+      <g fill="none" stroke="#4a5370" strokeWidth="2" strokeLinecap="round">
+        <rect x="14" y="28" width="40" height="50" rx="3" />
+        <path d="M20 38h28M20 46h20" />
+        <rect x="64" y="28" width="52" height="22" rx="3" />
+        <path d="M64 60h52M64 68h36" />
+      </g>
+    </>
+  ),
+  blueprint: (
+    <>
+      <rect x="2" y="6" width="136" height="102" fill="#2f4b7c" />
+      {Array.from({ length: 9 }, (_, i) => <path key={`v${i}`} d={`M${16 + i * 14} 6v102`} stroke="#fff" strokeWidth=".4" opacity=".25" />)}
+      {Array.from({ length: 7 }, (_, i) => <path key={`h${i}`} d={`M2 ${20 + i * 14}h136`} stroke="#fff" strokeWidth=".4" opacity=".25" />)}
+      <g fill="none" stroke="#eef2fb" strokeWidth="2" strokeLinecap="round">
+        <path d="M30 70c0-16 10-26 30-26h40c12 0 18 8 18 18s-6 18-18 18H60c-20 0-30-4-30-10Z" />
+        <path d="M30 70l-14 22M40 76l-12 20" />
+        <circle cx="100" cy="62" r="5" />
+      </g>
+      <path d="M30 98h88" stroke="#eef2fb" strokeWidth="1" opacity=".7" />
+      <path d="M30 95v6M118 95v6" stroke="#eef2fb" strokeWidth="1" opacity=".7" />
+    </>
+  ),
+  code: (
+    <>
+      <rect x="4" y="4" width="88" height="88" fill="#f2b880" />
+      <text x="48" y="62" textAnchor="middle" fontFamily="'Geist Mono', monospace" fontSize="30" fontWeight="500" fill="#7a4a2a">&lt;/&gt;</text>
+    </>
+  ),
+}
+
 export default function Desk() {
+  const at = Object.fromEntries(ITEMS.map((it) => [it.id, pinAt(it)]))
+  // The yarn layer covers x -0.6..3.2, y -0.2..1.8 of the board, 100 units per folder width.
+  const P = ([x, y]) => [(x + 0.6) * 100, (y + 0.2) * 100]
   return (
     <div className="desk" aria-hidden="true">
-      {/* Coffee, top-down */}
-      <Item x={2.22} y={0.02} w={0.4} r={-12} view="0 0 120 100">
-        <rect x="88" y="38" width="28" height="24" rx="12" fill="none" stroke="#e6e0d4" strokeWidth="9" />
-        <circle cx="50" cy="50" r="46" fill="#e6e0d4" />
-        <circle cx="50" cy="50" r="38" fill="#cfc7b8" />
-        <circle cx="50" cy="50" r="35" fill="#4a2f22" />
-        <circle cx="50" cy="50" r="35" fill="none" stroke="#7a5238" strokeWidth="4" opacity=".7" />
-        <ellipse cx="40" cy="40" rx="10" ry="6" fill="#fff" opacity=".12" transform="rotate(-30 40 40)" />
-      </Item>
-
-      {/* Pencil */}
-      <Item x={2.12} y={0.66} w={0.72} r={66} view="0 0 240 20">
-        <polygon points="0,10 22,3 22,17" fill="#e7c9a0" />
-        <polygon points="0,10 7,8 7,12" fill="#2b2b2b" />
-        <rect x="22" y="3" width="176" height="14" fill="#e3b24a" />
-        <rect x="22" y="3" width="176" height="4" fill="#f0c866" />
-        <rect x="22" y="13" width="176" height="4" fill="#c8962f" />
-        <rect x="198" y="2" width="18" height="16" fill="#b7bcc4" />
-        <rect x="216" y="2" width="20" height="16" rx="3" fill="#e2a08f" />
-      </Item>
-
-      {/* Camera lying lens-up */}
-      <Item x={2.2} y={1.02} w={0.52} r={8} view="0 0 180 120">
-        <rect x="4" y="18" width="172" height="92" rx="14" fill="#2a2d33" />
-        <rect x="4" y="18" width="172" height="14" rx="7" fill="#353942" />
-        <rect x="18" y="8" width="34" height="14" rx="4" fill="#3a3e47" />
-        <circle cx="140" cy="14" r="9" fill="#3a3e47" />
-        <circle cx="100" cy="66" r="40" fill="#1b1d22" />
-        <circle cx="100" cy="66" r="32" fill="#2b2f37" stroke="#4a5060" strokeWidth="3" />
-        <circle cx="100" cy="66" r="20" fill="#11131a" />
-        <circle cx="100" cy="66" r="20" fill="url(#lens)" />
-        <circle cx="93" cy="58" r="5" fill="#fff" opacity=".35" />
-        <defs>
-          <radialGradient id="lens"><stop offset="0" stopColor="#4b5bd6" stopOpacity=".5" /><stop offset="1" stopColor="#11131a" stopOpacity="0" /></radialGradient>
-        </defs>
-      </Item>
-
-      {/* Sticky notes and paperclips */}
-      <Item x={0.38} y={0.1} w={0.36} r={-7} view="0 0 100 100">
-        <rect x="4" y="4" width="86" height="86" fill="#f4d77a" />
-        <path d="M14 26h56M14 40h44M14 54h50" stroke="#a88a2c" strokeWidth="3" strokeLinecap="round" opacity=".55" />
-        <polygon points="90,72 90,90 72,90" fill="#d9b95c" />
-      </Item>
-      <Item x={0.52} y={0.36} w={0.3} r={11} view="0 0 100 100">
-        <rect x="4" y="4" width="88" height="88" fill="#f2b880" />
-        <circle cx="48" cy="46" r="20" fill="none" stroke="#b9784a" strokeWidth="3" opacity=".6" />
-      </Item>
-      <Item x={0.2} y={0.5} w={0.14} r={-30} view="0 0 30 60">
-        <path d="M10 50V12a8 8 0 0 1 16 0v36a12 12 0 0 1-24 0V18" fill="none" stroke="#b7bcc4" strokeWidth="3" strokeLinecap="round" />
-      </Item>
-
-      {/* Phone, face down */}
-      <Item x={0.4} y={0.9} w={0.24} r={-14} view="0 0 80 160">
-        <rect x="2" y="2" width="76" height="156" rx="14" fill="#1d2029" />
-        <rect x="10" y="10" width="26" height="34" rx="8" fill="#2a2e39" />
-        <circle cx="23" cy="20" r="6" fill="#11131a" />
-        <circle cx="23" cy="35" r="5" fill="#11131a" />
-      </Item>
-
-      {/* A small plant */}
-      <Item x={-0.32} y={0.22} w={0.5} view="0 0 100 100">
-        <circle cx="50" cy="50" r="30" fill="#b86f50" />
-        <circle cx="50" cy="50" r="25" fill="#5a3b2b" />
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => (
-          <ellipse key={a} cx="50" cy="26" rx="9" ry="24" fill={i % 2 ? '#5f8f5a' : '#73a56a'} transform={`rotate(${a + 20} 50 50)`} />
+      {ITEMS.map((it) => (
+        <svg key={it.id} className="desk-item" viewBox={`0 -${HEAD} ${it.vw} ${it.vh + HEAD}`}
+          style={{ '--x': it.x, '--y': it.y - (HEAD * it.w) / it.vw, '--w': it.w, '--r': `${it.r}deg` }}>
+          {ART[it.id]}
+          <Pin color={it.pin} cx={it.vw / 2} />
+        </svg>
+      ))}
+      <svg className="desk-item desk-yarn" viewBox="0 0 380 200" style={{ '--x': -0.6, '--y': -0.2, '--w': 3.8, '--r': '0deg' }}>
+        {YARN.map((ids) => (
+          <path key={ids.join()} fill="none" stroke="#b8322b" strokeWidth="0.9" strokeLinecap="round"
+            d={ids.map((id, i) => {
+              const [x, y] = P(at[id])
+              if (!i) return `M${x} ${y}`
+              const [px, py] = P(at[ids[i - 1]])
+              return `Q${(px + x) / 2} ${Math.max(py, y) + 8} ${x} ${y}` // sags a little between pins
+            }).join(' ')} />
         ))}
-        <circle cx="50" cy="50" r="7" fill="#8cbf7f" />
-      </Item>
+      </svg>
     </div>
   )
 }

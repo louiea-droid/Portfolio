@@ -20,6 +20,11 @@ export function go({ page, step }, d, roomSteps) {
 
 export const jump = (page) => ({ page, step: 0 })
 
+// Each page has its own way in, used whichever way you arrive (Book plays them; see transitions.js).
+// 'flip' is the folder's page turn: reduced motion always gets it (a crossfade).
+const ARRIVE = { graphic: 'brush', image: 'flash', model: 'portal', web: 'code', contact: 'menu' }
+export const arrival = (page, reduce = false) => (reduce ? 'flip' : ARRIVE[PAGES[page]] ?? 'flip')
+
 // Which sheets flip, and when, to get from one page to another. Forward flips the nearest
 // sheet first; backward brings the nearest one back last, so the stack riffles in order.
 export function turnOrder(from, to, gap = 110) {
@@ -62,8 +67,8 @@ export const atEdge = ({ scrollTop, scrollHeight, clientHeight }, dir) =>
 export const swipeDir = (dx, dy) => (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy) ? (dx < 0 ? 1 : -1) : 0)
 
 // The 3D room's tutorial: whole, apart, one step per part, back together.
-// A part without a description shows just its name.
-export const roomSteps = ({ tour, parts }) => [
+// A part without a description shows just its name. A model or video is one step: its line.
+export const roomSteps = ({ kind = 'parts', name, text, tour, parts }) => kind !== 'parts' ? [{ focus: -1, explode: 0, text: text || `${name}.` }] : [
   { focus: -1, explode: 0, text: tour.intro },
   { focus: -1, explode: 1, text: tour.apart },
   ...parts.map((p, i) => ({ focus: i, explode: 1, text: p.text ? `${p.label}. ${p.text}` : `${p.label}.` })),

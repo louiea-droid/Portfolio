@@ -15,7 +15,7 @@ const unplace = (el) => Object.assign(el.style, { left: '', top: '', width: '', 
 
 // Where the guide stands once the file is open (matches .guide in index.css).
 export function corner() {
-  const h = Math.min(210, innerHeight * 0.3)
+  const h = Math.min(144, innerHeight * 0.24)
   return { left: 0, top: innerHeight - h - 34, width: h * ASPECT, height: h }
 }
 

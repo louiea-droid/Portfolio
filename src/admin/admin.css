@@ -1,0 +1,102 @@
+/* The admin, in the folder's colours: dialog-box panels (as on the About page) on graphite navy. */
+:root {
+  --ink: #141924;
+  --paper: #eceef3;
+  --brand: #8b9cff;
+  --brand-strong: #4b5bd6;
+  --warm: #f2b880;
+  --muted: rgb(236 238 243 / 0.65);
+  --line: rgb(236 238 243 / 0.16);
+  --field: #10141d;
+  --danger: #ff8a8a;
+  --ok: #8fe3b0;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--ink); color: var(--paper); font: 400 15px/1.5 'Geist', system-ui, sans-serif; }
+a { color: var(--brand); }
+:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+h1, h2 { margin: 0; }
+
+.panel {
+  margin: 6px; padding: 18px 20px 20px; background: #1a2030;
+  box-shadow: 0 0 0 3px rgb(244 241 230 / 0.9), 0 0 0 6px var(--ink), 8px 8px 0 6px rgb(0 0 0 / 0.3);
+}
+.panel-title { display: block; margin-bottom: 14px; font: 500 15px/1.2 'Pixelify Sans', monospace; color: var(--brand); }
+.muted { color: var(--muted); }
+.error { color: var(--danger); }
+.ok { color: var(--ok); }
+
+button, .button, .upload {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px;
+  background: rgb(255 255 255 / 0.06); color: var(--paper); font: 500 13px/1.3 'Geist Mono', monospace; cursor: pointer; text-decoration: none;
+}
+button:hover:not(:disabled), .button:hover, .upload:hover { border-color: var(--brand); }
+button:disabled { opacity: 0.45; cursor: default; }
+.primary { background: var(--brand-strong); border-color: var(--brand-strong); color: #fff; }
+.danger { color: var(--danger); }
+
+label { display: grid; gap: 4px; font: 500 12px/1.3 'Geist Mono', monospace; color: var(--muted); }
+input, textarea, select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--field); color: var(--paper); font: 400 14px/1.45 'Geist', system-ui, sans-serif;
+}
+textarea { resize: vertical; }
+fieldset { grid-column: 1 / -1; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 4px; }
+legend { padding: 0 6px; font: 500 12px 'Geist Mono', monospace; color: var(--warm); }
+
+.center { min-height: 100svh; display: grid; place-items: center; padding: 24px; }
+.login { width: min(360px, 100%); display: grid; gap: 14px; }
+
+.admin { display: grid; grid-template-columns: 200px 1fr; grid-template-rows: auto 1fr; min-height: 100svh; }
+.bar {
+  grid-column: 1 / -1; position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 12px 20px; background: #0f131b; border-bottom: 1px solid var(--line);
+}
+.bar .panel-title { margin: 0; }
+.bar .spacer { flex: 1; }
+.status { margin: 0; font-size: 13px; color: var(--muted); }
+.status.error { color: var(--danger); }
+.status.ok { color: var(--ok); }
+.sections { display: grid; align-content: start; gap: 2px; padding: 16px 10px; border-right: 1px solid var(--line); }
+.sections button { justify-content: space-between; border-color: transparent; background: none; text-align: left; }
+.sections button[aria-current] { background: rgb(139 156 255 / 0.14); border-color: var(--brand); }
+.badge { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--warm); color: var(--ink); text-align: center; }
+.work { display: grid; align-content: start; gap: 22px; padding: 22px; min-width: 0; }
+
+.collection { display: grid; grid-template-columns: 260px 1fr; gap: 22px; align-items: start; }
+.list ol { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 2px; }
+.list li button { width: 100%; justify-content: space-between; border-color: transparent; background: none; text-align: left; font-family: 'Geist', sans-serif; }
+.list li button[aria-current] { background: rgb(139 156 255 / 0.14); border-color: var(--brand); }
+.list small { color: var(--muted); font-family: 'Geist Mono', monospace; }
+
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.fields .wide { grid-column: 1 / -1; }
+.rows { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 10px; border: 1px dashed var(--line); border-radius: 4px; }
+.row .wide { grid-column: 1 / -1; }
+.row-tools { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+.collection .panel > .row-tools { margin-bottom: 16px; }
+
+.file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.file input:not([type=file]) { flex: 1 1 180px; }
+.file img { width: 44px; height: 44px; object-fit: cover; border-radius: 3px; background: var(--field); }
+.file small { flex-basis: 100%; color: var(--muted); }
+.upload { position: relative; overflow: hidden; }
+.upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload:focus-within { outline: 2px solid var(--warm); outline-offset: 2px; }
+
+.messages { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.messages li { padding: 12px 14px; border-left: 3px solid var(--warm); background: rgb(255 255 255 / 0.03); }
+.messages li.read { border-left-color: var(--line); opacity: 0.75; }
+.from { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.from time { color: var(--muted); font-size: 13px; }
+.body { margin: 0 0 10px; white-space: pre-wrap; }
+
+@media (max-width: 760px) {
+  .admin { grid-template-columns: 1fr; }
+  .sections { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; }
+  .sections button { flex: none; }
+  .collection { grid-template-columns: 1fr; }
+  .work { padding: 14px; }
+}

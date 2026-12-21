@@ -3,10 +3,15 @@
 import { SPRITE } from './sprite.js'
 
 export const M = SPRITE.moves
+// Frames decoded from run-length strings into rows of palette letters ('.' is empty).
+export const FRAMES = Object.fromEntries(Object.entries(SPRITE.frames).map(([k, v]) => {
+  const px = v.replace(/(\d+)(\D)/g, (_, n, c) => c.repeat(n))
+  return [k, Array.from({ length: SPRITE.h }, (_, y) => px.slice(y * SPRITE.w, (y + 1) * SPRITE.w))]
+}))
 
 // flip: mirror the frame (the sheet draws him facing right).
 export function draw(canvas, frame, flip = false) {
-  const rows = SPRITE.frames[frame]
+  const rows = FRAMES[frame]
   canvas.width = SPRITE.w
   canvas.height = SPRITE.h
   const x = canvas.getContext('2d')

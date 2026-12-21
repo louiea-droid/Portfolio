@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Personal portfolio of Louie Apolinario, a computer engineer (BS CpE, 2025) who works as a web/full-stack developer, 3D modeller and animator (Blender, Fusion 360), graphic designer, and photo/video editor. Single-page React 19 + Vite site, plain CSS, no router. The 3D is Three.js through React Three Fiber. Deployed on Vercel.
+Personal portfolio of Louie Apolinario, a computer engineer (BS CpE, 2025) who works as a web/full-stack developer, 3D modeller and animator (Blender, Fusion 360), graphic designer, and photo/video editor. Single-page React 19 + Vite site, plain CSS, no router. The 3D room uses Three.js directly. Deployed on Vercel.
 
 ## Working preferences (from the owner)
 
@@ -12,9 +12,9 @@ Personal portfolio of Louie Apolinario, a computer engineer (BS CpE, 2025) who w
   - writing or editing site copy → `humanizer`
   - design/UX critique → the `ui-ux-designer` agent in `.claude/agents/`
   - check changes visually in a real browser with the Playwright plugin (desktop ~1366px and mobile 390px)
-- Dependencies: `three` and `@react-three/fiber` are the only runtime libraries (owner installed them). No drei, GSAP, Lenis or other animation/UI libs; `three/examples/jsm` addons are fine. Prefer CSS and native APIs for everything else.
+- Dependencies: `three` is the only runtime library visitors load besides React (React Three Fiber was removed unused). `@vercel/blob` is used only by the admin page and `api/admin.js`, never by the public site. No drei, GSAP, Lenis or other animation/UI libs; `three/examples/jsm` addons are fine. Prefer CSS and native APIs for everything else.
 - **Never invent content.** Projects, results, numbers and experience must come from the owner (their resume is the source). Don't publish their phone number or street address; city-level location is fine.
-- Delete the `.playwright-mcp/` screenshot folder after browser checks.
+- Delete the `.playwright-mcp/` and `.playwright-cli/` folders after browser checks.
 
 ## Commands
 
@@ -23,52 +23,61 @@ npm run dev      # Vite dev server
 npm run build    # production build to dist/
 npm run lint     # ESLint (flat config, react-hooks v7 rules)
 npm run preview  # serve the built dist/
-npm test         # assert checks: contact validation + scroll/scene math (scripts/check-*.mjs)
+npm test         # assert checks: contact function + validation, admin (content rules, login, inbox), folder navigation, sprite, content, studio, reel (scripts/check-*.mjs)
 npx vercel dev   # run the site plus the /api function locally (needs Vercel CLI login)
 node scripts/convert-step.mjs "<folder of .step parts>" public/models/flosr.glb   # rebuild the 3D model from Fusion 360 STEP files
+node scripts/sprite-from-sheet.mjs   # rebuild src/guide/sprite.js from docs/sprite/moves.png
 ```
 
 There's no UI test suite. Verify with `npm run lint`, `npm test`, `npm run build`, and a browser check. `npm run dev` has no `/api`, so the contact form shows its fallback error there; that's expected.
 
 ## Architecture
 
-The page is a seven-chapter scroll story. One 3D "LA" monogram, on a fixed canvas behind the content, changes form per chapter: glossy intro → risograph print (graphic design) → graded translucent layers (photo and video) → Blender-style viewport with a keyframe scrubber (3D) → wireframe next to the code that builds it (web) → device screen (UI/UX) → glossy again (about + contact). Each chapter borrows the look of the tool it's about.
+The site is a folder you open (design: `docs/superpowers/specs/2026-12-18-folder-portfolio-design.md`). The cover is pinned to a cork bulletin board; opening it plays a portal intro, then five full-screen pages ("sheets") show one at a time. A pixel-art Louie stands in the bottom-left corner; his RPG-style dialog box (Back / Next / Close file) is the on-screen navigation. Each page borrows the look of the tool it's about.
 
-- `src/content.js`: **all site copy and data** (profile, `chapters`, projects, `model3d`, process, stack, experience, `quotes`, about). Content edits go here, not in JSX. Each project's `chapter` field places it in the story. Optional project fields: `image`/`alt`/`video`/`gallery` (media), `compare: { before, after, alt }` (before/after slider; the first one in the photo chapter also shows inline), `links: [{ label, url }]` (buttons in the case study). `quotes` stays hidden while empty.
-- **The 3D chapter model** (`model3d`): FLOSR, the owner's Fusion 360 device. `scripts/convert-step.mjs` (dev-only: occt-import-js + glTF-Transform) turns one-STEP-file-per-part into a quantized `public/models/flosr.glb` with one node per part, centred, 1 mm = 0.01 units. `model3d.parts[].node` must match the STEP file names. `Device` in Scene.jsx shows it Fusion-style (shaded + edges); the browser panel hover/eye buttons write `assembly` in controls.js; the timeline explodes the parts. The clay LA is the stand-in until it loads.
-- `src/App.jsx`: page shell: chapter sections, `ChapterNav`, project cards, `CaseDialog`, `Contact`.
-- `src/visuals.jsx`: each chapter's visual. `.static` parts are the CSS fallback art (shown without WebGL or before the 3D loads, hidden by `html.webgl`); controls (grade sliders, clip strip, keyframe timeline, code panel) always show. `Mark` draws the LA from the same outlines the 3D uses.
-- `src/scene/progress.js`: pure math, no DOM. `CHAPTERS` (section ids in order), `STATES` (one pose per chapter: effect weights `gloss halftone layers viewport wire device` + `x y scale rotY`), `chapterProgress()` and `stateAt()`. Tested by `scripts/check-progress.mjs`.
-- `src/scene/Stage.jsx`: lazy-loads `Scene.jsx` after first idle, skips it without WebGL2, and an error boundary keeps the CSS fallback if the chunk fails. Tracks pointer and drag-to-spin in a ref.
-- `src/scene/Scene.jsx`: the R3F `<Canvas>` (`frameloop="demand"`) and `Monogram`. Every chapter form is weighted by its State key, so neighbouring chapters blend.
-- `src/scene/monogram.js`: the L and A outlines. `src/scene/controls.js`: `grade` and `timeline`, shared mutable state that chapter controls write (via `setGrade`/`setFrame`) and the scene reads each frame.
-- `src/index.css`: all styles. Brand tokens on `:root`: `--ink` #141924 (graphite navy), `--paper` #eceef3, `--brand` #8b9cff (periwinkle, matches the monogram), `--brand-strong` #4b5bd6, `--warm` #f2b880. Intro and About use `--ink` with two soft static radial glows. Each `.chapter-<id>` sets its own palette tokens (`--bg --fg --muted --accent --line --surface`). The owner found the old saturated ultramarine tiring: keep large backgrounds muted.
-- `public/me.jpg`: owner portrait (About chapter), 900px JPEG made from their PNG with its alpha ignored (the PNG is a cut-out whose transparent pixels still hold the real background).
-- `index.html` loads fonts (Bricolage Grotesque, Geist, Geist Mono) and Vercel Web Analytics (`/_vercel/insights/script.js`, not on localhost).
-- `api/contact.js`: Vercel serverless function. It validates input with `api/_validate.js` (files starting with `_` aren't routes), drops honeypot submissions (`company` field), and emails the message through the Resend REST API. It needs the `RESEND_API_KEY` env var on Vercel (optional: `CONTACT_TO`); without the key it returns 503 and the form tells visitors to email directly.
-- `public/og.png` (1200×630 link preview), `public/favicon.svg` (the "LA" mark), and `public/robots.txt`. Once the domain is final, `og:image` in `index.html` should become an absolute URL.
+- `src/content.json`: the data the admin edits (profile, About text, projects, models3d, reel, experience, quotes, tools). `api/_content.js` is its schema; `npm test` runs it on the committed file. `src/content.js` re-exports it and keeps the hand-written copy (chapters, places, guide, process, about.facts), so components import from content.js as before. Hand edits to content.json must pass `npm test`.
+- `src/content.js`: **all site copy and data** (data via content.json): `profile`, `chapters` (page ids, titles, ledes), `guide` (Louie's line per page), `places` (map landmarks), `reel` (photos/videos for the photo page), `projects` (`chapter` places each on a page; web projects also have `kind`, `stack` as `[label, value]` pairs, `features`, `links`), `models3d` (the 3D page's projects: `kind` parts (Fusion assembly + parts tour), model (spin a .glb) or video; tabs show once there are two), `process`, `tools` (tool chips for the graphic, photo, 3D and web pages), `experience`, `quotes` (hidden while empty), `about`. Content edits go here, not in JSX.
+- `src/book/book.js`: pure navigation, no DOM: `PAGES`, `ROOM`, `go`/`jump`, `arrival` (which transition opens each page), `turnOrder`, hashes, wheel gate, swipe, room tour steps, where Louie stands (`besideArt`, `runTo`). Tested by `scripts/check-book.mjs`.
+- `src/book/Book.jsx`: the controller. Phases closed → opening → open → closing. Owns every input (dialog choices, keys, wheel, swipe, history), the page changes and Louie's walks.
+- **Page transitions:** each page has its own way in (`arrival` in book.js), used from either direction. `coverTurn` in Book covers the screen, swaps the sheets under the cover (`data-instant` on `.inside` turns the sheet transitions off for that moment), then uncovers. Graphic: brush strokes; web: code scanline; About: a dialog box grows out of Louie like a game menu, then breaks into pixel blocks (all in `src/book/transitions.js`). Photo: Louie's camera flash (`camIntro`); 3D room: he sinks into a floor portal while the screen irises shut, and rises in the room (`portalTurn`). Reduced motion always crossfades (the old folder page flip).
+- `src/book/opening.js`: the cover opening/closing animation. `Cover.jsx` + `Desk.jsx`: the closed folder on its bulletin board (pinned items and red yarn, decoration only; pin positions are computed for the yarn). `ring.js`: the pixel portal ring (also the floor portal).
+- `src/book/Pages.jsx`: the five sheets and what's on each. Graphic → `Studio.jsx` (a working graphics editor; maths and undo history in `studio.js`). Photo → `Camera.jsx` (camera back + editing timeline; helpers in `reel.js`). 3D → `src/room/Room.jsx` (FLOSR in plain Three.js, Fusion-style, orbit + guided tour, lazy-loaded). Web → `WebPage.jsx` (filter by kind, pick a project; a browser window shows its screenshots and a devtools panel its stack and features; deep-linkable via `#work/<id>`). The web page's code-scanline transition prints the real `book.js` (`?raw` import). About → a game character sheet: panels framed like Louie's dialog box (character, skills linking to each page, a "quest log" of `experience`) beside the `Contact` form (`src/work.jsx`).
+- `src/book/Map.jsx`: the map, the site's jump-to-any-page menu. A native `<dialog>` (Book and Studio ignore keys while one is open) with a pixel overworld in SVG, one landmark per page (`places` in content.js), Louie's sprite on the current page. The Map button (top right) or the M key opens it; picking a place calls `location.assign('#<id>')`, so the page plays its own transition.
+- `src/guide/`: `Guide.jsx` (Louie, his dialog box and right-click actions menu), `player.js` (sprite animation; decodes the run-length frames), `sprite.js` (generated, don't edit), `camera.js` (the pixel camera), `pixelate.js` (the cover photo turning into pixels).
+- **The 3D model:** `scripts/convert-step.mjs` (dev-only: occt-import-js + glTF-Transform) turns one STEP file per part into a quantized `public/models/flosr.glb`, one node per part. `models3d[].parts[].node` must match the STEP file names.
+- `src/index.css`: all styles. Brand tokens on `:root`: `--ink` #141924, `--paper` #eceef3, `--brand` #8b9cff, `--brand-strong` #4b5bd6, `--warm` #f2b880. Each `.sheet-<id>` sets its own palette (`--bg --fg --muted --accent --line --surface`). The owner found saturated ultramarine tiring: keep large backgrounds muted.
+- `index.html`: fonts (Bricolage Grotesque, Geist, Geist Mono, Pixelify Sans) and Vercel Web Analytics (not on localhost).
+- `api/contact.js`: Vercel function. Validates with `api/_validate.js` (files starting with `_` aren't routes), drops honeypot submissions (`company` field), emails through the Resend REST API. Needs `RESEND_API_KEY` (optional `CONTACT_TO`); without it, 503 and the form says to email directly. It sends from Resend's test sender, which only delivers to the Resend account's own email.
+
+### The admin (/admin/)
+
+Design: `docs/superpowers/specs/2026-12-21-admin-design.md`. A separate Vite entry (`admin/index.html`, `src/admin/`), not linked from the site, noindex. One password; edits content.json in forms (`fields.js` lists them), uploads media straight from the browser to Vercel Blob, and Publish commits content.json to GitHub so Vercel rebuilds (about a minute). An inbox lists contact messages.
+- `api/admin.js`: one function, `?op=login|logout|me|content|upload|messages` (Hobby allows 12 functions). Login: `_session.js` (HMAC-signed 7-day cookie, Path=/api/admin, SameSite=Strict); 5 wrong passwords lock an IP out for 15 min (Redis). Publish validates with `_content.js` and sends the file's GitHub sha (409 if it changed meanwhile). Uploads: Blob client tokens with per-type size caps (images 5 MB, .glb 30 MB, video 25 MB, PDF 5 MB).
+- `api/contact.js` saves each message to Redis (`_redis.js`, Upstash REST, no SDK) before emailing; saved but not emailed still answers 200.
+- Env vars on Vercel: `ADMIN_PASSWORD`, `ADMIN_SECRET` (random, 32+ chars; changing it logs everyone out), `GITHUB_TOKEN` (fine-grained, this repo only, Contents read/write), `GITHUB_REPO` (louiea-droid/Portfolio), `GITHUB_BRANCH` (the branch Vercel deploys to production), `BLOB_READ_WRITE_TOKEN` (connect a Blob store), `KV_REST_API_URL`/`KV_REST_API_TOKEN` (Upstash Redis from the Vercel Marketplace). Missing ones make the admin say which to set.
+- Test it with `npx vercel dev` (`npm run dev` has no /api). Free Blob transfer is about 10 GB a month: keep videos short, link long ones.
 
 ### Behaviours that span files
 
-- **Stacking:** the canvas is `position: fixed; z-index: 1; pointer-events: none`. Section backgrounds paint below it and `.chapter-text`, `.panel`, `.keys` and `.viewport-bar` sit above it (`z-index: 2`). Sections must not create stacking contexts (no transform/opacity/filter on `.chapter`), or the 3D disappears behind them.
-- **Scroll → scene:** the scene reads `scrollY` and each chapter's `offsetTop` (re-measured by a ResizeObserver on `body`). A pose holds until 60% through a chapter, then blends into the next. When the window is centred on a section the object sits in that chapter's art slot; `STATES` x/y/scale are tuned to the layout, so retune them after layout changes.
-- **Render on demand:** the canvas renders only after scroll/pointer/input/resize events and while a pose is still easing or something idles (float, turntable, glyphs). New moving parts must keep calling `invalidate()`.
-- **Narrow screens** (≤720px or coarse pointer): object centred above the text, DPR ≤ 1.5, no antialias, 2 photo layers, no glyphs. Chapter text gets an opaque background so it reads over the object.
-- **Deep links:** `#work/<project id>` opens that case study. `App` keeps the hash in sync with `history.replaceState` and listens to `hashchange`.
-- **Chapter tracking:** one IntersectionObserver in `App` sets the active chapter for `ChapterNav` and `html[data-chapter]` (which themes the nav). On phones the nav is a button that opens the full chapter list in a `<dialog>`.
-- **Anchors:** a chapter can mark its art slot with `[data-anchor]`; the scene then measures x and y from it (the 3D chapter does, for the viewport art).
-- **Scroll reveal:** add class `reveal`; the observer in `App` adds `.in`. The code panel's typing effect (`.type`) runs off the same class.
-- **Reduced motion:** CSS shortens all animations; the scene drops cursor tracking, float, turntable and glyph drift but still changes pose with scroll.
-- Scrolling stays native: no scroll hijacking or smooth-scroll library.
+- **Deep links:** `#<page id>` opens onto that page after the intro; `#work/<project id>` skips the intro onto the project's page. Back/Forward pressed during a page change is caught up once it ends (`resync` in Book).
+- **Keys:** arrows / Enter / Space / Esc turn pages unless a field, slider or button owns the key (`ownsKey`). The Studio and the guide's menu stop the keys they use.
+- **Wheel:** one turn per gesture (`createWheelGate`), and only once a sheet that scrolls is at its end (`atEdge`).
+- **Louie:** after a page change `settle` puts him by the posters (graphic) or the project list (web). In the 3D tour, Room sends `room:part` (the part's box on screen, once the camera settles) and he walks to it the same way; while the visitor drags the model it sends `null` and he goes back to his corner. After a drag the camera stays put for 3 s, but picking a new step flies to it at once. Picking an artwork or a web project sends `guide:present`; he walks beside it (`goBeside`), points and talks. Book moves him with the CSS `translate` property so it composes with the hop and opening transforms. New moves go through `walkGuide`.
+- **Reduced motion:** CSS shortens animations; pages crossfade; Louie shows each move's last frame.
+- **Narrow screens** (≤720px): Studio editing is off (view only), Louie stays in his corner.
 
 ### Lint gotcha
 
-`eslint-plugin-react-hooks` v7 flags synchronous `setState` inside effects, reading refs during render, and **mutating module-level or hook-returned objects** (including inside `useFrame` and event handlers). Use setters in the owning module (`controls.js`), `<primitive attach>` for scene properties, and mutate three objects through refs.
+`eslint-plugin-react-hooks` v7 flags synchronous `setState` inside effects, reading refs during render, and **mutating module-level or hook-returned objects** (including in event handlers). Keep DOM and Three.js objects in refs and change them there; Book drives animations imperatively through refs for this reason.
+
+### Loading
+- The cover should stay light (~200 kB). Pages renders every sheet at once, so heavy pages must wait: the 3D room (three.js chunk + .glb) mounts only once the visitor reaches the page before it (`warm` in Pages). Don't warm it from the opening.
+- Photos in `public/` are sized for how big they show (the cover photo and cut-out are 480 px wide WebP). Full-size originals are in `docs/photo/`.
 
 ## Open content gaps
 
 - FLOSR copy (what it does, "redesigned after testing") was inferred from the Fusion component names and folder name; the owner should confirm it.
-- The web chapter has CourtWave, Mr. Brew and Q-Pass (screenshots in `public/work/`, live links). Other projects have no images yet. Real work (posters, photos, renders) via `image`/`alt`/`gallery` in `content.js` is the top priority; the 3D and graphics projects are placeholders until then.
+- Web projects without screenshots or a live link: Interview Admin Panel. Graphic, photo and 3D projects still have no real images; real work via `image`/`alt`/`gallery` in `content.js` is the top priority.
+- `reel` (photos and videos) is empty; the photo page shows placeholders.
 - The newest experience entry is labelled "Independent"; the owner should confirm the label.
 - `profile.links` is empty (LinkedIn, résumé PDF in `/public`).
-- Redesign concepts B (explorable 3D studio desk) and C (editorial layout with 3D accents) are saved for later in `docs/superpowers/specs/2026-11-24-story-redesign-design.md`.

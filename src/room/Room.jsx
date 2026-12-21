@@ -1,20 +1,20 @@
 // The 3D room: the real FLOSR assembly, big, Fusion-style (shaded + edges), ported from the mockup.
 // The tutorial sets focus (a part index, or -1 for the whole assembly) and explode (0 or 1).
 // Drag to orbit. It renders only while active (the room is the current page).
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { model3d } from '../content.js'
 
 const norm = (s) => s.toLowerCase().replace(/[^a-z]/g, '')
-const ORDER = model3d.parts.map((p) => norm(p.node))
 
-export default function Room({ focus, explode, active }) {
+// model: a models3d entry. Pages remounts this (key) when the project changes.
+export default function Room({ model, focus, explode, active }) {
   const host = useRef(null)
   const props = useRef({ focus, explode, active })
   const wake = useRef(() => {})
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     props.current = { focus, explode, active }
@@ -43,10 +43,12 @@ export default function Room({ focus, explode, active }) {
     controls.addEventListener('start', () => { controls.autoRotate = false; dragging = true })
     controls.addEventListener('end', () => { dragging = false; released = performance.now() })
 
+    const ORDER = (model.parts ?? []).map((p) => norm(p.node))
     const parts = []
+    let loaded = false
     let size = 1
     const center = new THREE.Vector3()
-    new GLTFLoader().load(model3d.file, (gltf) => {
+    new GLTFLoader().load(model.file, (gltf) => {
       const root = gltf.scene
       scene.add(root)
       root.updateMatrixWorld(true)
@@ -79,8 +81,9 @@ export default function Room({ focus, explode, active }) {
       })
       camera.position.copy(center).add(new THREE.Vector3(size * 1.1, size * 0.55, size * 1.5))
       controls.target.copy(center)
+      loaded = true
       wake.current()
-    })
+    }, undefined, () => setFailed(true))
 
     const resize = () => {
       renderer.setSize(el.clientWidth, el.clientHeight, false)
@@ -94,12 +97,26 @@ export default function Room({ focus, explode, active }) {
     const cur = { explode: 0 }
     const tgt = new THREE.Vector3(), scale = new THREE.Vector3(), off = new THREE.Vector3()
     let raf = 0
+    // Once the camera settles on a part, its box on screen goes out as 'room:part' so Louie can
+    // walk over and point at it (null: the whole assembly, he goes back to his corner).
+    let told, shown
+    const v = new THREE.Vector3()
+    const onScreen = (obj) => {
+      const b = new THREE.Box3().setFromObject(obj), r = renderer.domElement.getBoundingClientRect()
+      const s = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
+      for (let i = 0; i < 8; i++) {
+        v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera)
+        const x = r.left + ((v.x + 1) / 2) * r.width, y = r.top + ((1 - v.y) / 2) * r.height
+        s.left = Math.min(s.left, x); s.right = Math.max(s.right, x); s.top = Math.min(s.top, y); s.bottom = Math.max(s.bottom, y)
+      }
+      return { ...s, width: s.right - s.left, height: s.bottom - s.top }
+    }
     function tick() {
       raf = 0
       const { focus: want, explode, active: on } = props.current
-      if (!on) return
+      if (!on) { told = undefined; return }
       raf = requestAnimationFrame(tick)
-      if (!parts.length) return renderer.render(scene, camera)
+      if (!loaded) return renderer.render(scene, camera)
       const k = reduce ? 1 : 0.08
       cur.explode += (explode - cur.explode) * k
       parts.forEach((p, i) => {
@@ -117,10 +134,14 @@ export default function Room({ focus, explode, active }) {
         })
       })
       // The camera looks at the focused part: close on a part, further back when it's all apart.
+      const f = parts[want]
+      if (f) new THREE.Box3().setFromObject(f.obj).getCenter(tgt)
+      else tgt.copy(center)
+      // A new step goes to its part at once, even right after a drag (the 3 s wait is for idle views).
+      if (want !== shown) { shown = want; released = -Infinity }
+      // While the visitor turns the model, Louie steps back to his corner; he comes back once it rests.
+      if (dragging && told !== 'drag') { told = 'drag'; dispatchEvent(new CustomEvent('room:part', { detail: null })) }
       if (!dragging && performance.now() - released > 3000) {
-        const f = parts[want]
-        if (f) new THREE.Box3().setFromObject(f.obj).getCenter(tgt)
-        else tgt.copy(center)
         const c = reduce ? 1 : 0.06
         controls.target.lerp(tgt, c)
         const dist = size * (f ? 1.25 : 1.7 + 1.3 * cur.explode)
@@ -130,6 +151,13 @@ export default function Room({ focus, explode, active }) {
       }
       controls.update()
       renderer.render(scene, camera)
+      if (want !== told && !dragging) {
+        const settled = f && controls.target.distanceTo(tgt) < size * 0.02 && Math.abs(explode - cur.explode) < 0.02
+        if (!f || settled) {
+          told = want
+          dispatchEvent(new CustomEvent('room:part', { detail: f ? onScreen(f.obj) : null }))
+        }
+      }
     }
     wake.current = () => { if (!raf && props.current.active) tick() }
     wake.current()
@@ -143,7 +171,11 @@ export default function Room({ focus, explode, active }) {
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [])
+  }, [model])
 
-  return <div className="room-canvas" ref={host} />
+  return (
+    <div className="room-canvas" ref={host}>
+      {failed && <p className="room-error" role="status">The 3D model didn't load. Reload the page to try again.</p>}
+    </div>
+  )
 }

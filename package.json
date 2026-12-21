@@ -8,10 +8,10 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node scripts/check-contact.mjs && node scripts/check-book.mjs"
+    "test": "node scripts/check-contact.mjs && node scripts/check-admin.mjs && node scripts/check-book.mjs"
   },
   "dependencies": {
-    "@react-three/fiber": "^9.8.2",
+    "@vercel/blob": "^3.0.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "three": "^0.187.0"

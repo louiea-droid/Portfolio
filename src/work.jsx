@@ -1,98 +1,22 @@
-// Shared pieces of the pages: project cards, the case-study dialog, the contact form, before/after.
-import { useEffect, useRef, useState } from 'react'
-import { profile, projects } from './content.js'
+// Shared pieces of the pages: project cards and the contact form.
+import { useState } from 'react'
+import { profile } from './content.js'
 
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-
-export function ProjectCards({ list, onOpen }) {
+export function ProjectCards({ list }) {
   if (!list.length) return null
   return (
     <ul className="cards">
       {list.map((p) => (
         <li key={p.id}>
-          {/* Without onOpen (the case-study popup is off) a card is plain text. */}
-          {(() => {
-            const inner = <>
-              {p.image && <img className="media" src={p.image} alt={p.alt ?? ''} loading="lazy" />}
-              <span className="card-name">{p.name}<span>{p.year}</span></span>
-              <strong>{p.title}</strong>
-              <span>{p.summary}</span>
-            </>
-            return onOpen
-              ? <button className="card" onClick={() => onOpen(p)} aria-haspopup="dialog">{inner}</button>
-              : <div className="card">{inner}</div>
-          })()}
+          <div className="card">
+            {p.image && <img className="media" src={p.image} alt={p.alt ?? ''} loading="lazy" />}
+            <span className="card-name">{p.name}<span>{p.year}</span></span>
+            <strong>{p.title}</strong>
+            <span>{p.summary}</span>
+          </div>
         </li>
       ))}
     </ul>
-  )
-}
-
-export function CaseDialog({ project, onChange, onClose }) {
-  const dialog = useRef(null)
-  const idx = projects.indexOf(project)
-  const go = (d) => onChange(projects[(idx + d + projects.length) % projects.length])
-
-  useEffect(() => { if (!dialog.current.open) dialog.current.showModal() }, [])
-
-  return (
-    <dialog
-      ref={dialog}
-      className="case"
-      aria-labelledby="case-title"
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowLeft') go(-1)
-        if (e.key === 'ArrowRight') go(1)
-      }}
-    >
-      <div className="case-bar">
-        <span className="case-count">{idx + 1} of {projects.length}</span>
-        <button className="icon-btn" onClick={() => go(-1)} aria-label="Previous project">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-        </button>
-        <button className="icon-btn" onClick={() => go(1)} aria-label="Next project">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-        </button>
-        <form method="dialog">
-          <button className="icon-btn" aria-label="Close" autoFocus>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </form>
-      </div>
-      <div className="case-inner" key={project.id}>
-        {project.video ? (
-          <video className="media" src={project.video} poster={project.image} aria-label={project.alt}
-            controls muted loop playsInline autoPlay={!reducedMotion()} />
-        ) : project.image && (
-          <img className="media" src={project.image} alt={project.alt ?? ''} />
-        )}
-        <div className="case-text">
-          <p className="card-name">{project.name}</p>
-          <h2 id="case-title">{project.title}</h2>
-          <p>{project.details}</p>
-          <dl>
-            <div><dt>Role</dt><dd>{project.role}</dd></div>
-            <div><dt>When</dt><dd>{project.year}</dd></div>
-            <div><dt>Result</dt><dd>{project.outcome}</dd></div>
-          </dl>
-          {project.links?.length > 0 && (
-            <p className="case-links">
-              {project.links.map((l) => (
-                <a key={l.url} className="btn" href={l.url} target="_blank" rel="noreferrer">{l.label}</a>
-              ))}
-            </p>
-          )}
-        </div>
-        {project.compare && <Compare {...project.compare} />}
-        {project.gallery && (
-          <div className="gallery">
-            {project.gallery.map((g) => <img key={g.src} src={g.src} alt={g.alt} loading="lazy" />)}
-          </div>
-        )}
-      </div>
-    </dialog>
   )
 }
 
@@ -164,18 +88,3 @@ export function Contact() {
   )
 }
 
-// Before/after: the "before" image is clipped to the left of the divider. A native range input
-// sits on top, so it works with mouse, touch and keyboard.
-export function Compare({ before, after, alt }) {
-  const [pos, setPos] = useState(50)
-  return (
-    <figure className="compare" style={{ '--pos': `${pos}%` }}>
-      <img src={after} alt={`${alt}, after editing`} loading="lazy" />
-      <img className="compare-before" src={before} alt={`${alt}, before editing`} loading="lazy" />
-      <span className="compare-tag" aria-hidden="true">Before</span>
-      <span className="compare-tag after" aria-hidden="true">After</span>
-      <input type="range" min="0" max="100" value={pos} onChange={(e) => setPos(Number(e.target.value))}
-        aria-label="Before and after" aria-valuetext={`${pos}% before`} />
-    </figure>
-  )
-}

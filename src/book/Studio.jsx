@@ -3,7 +3,6 @@
 // transparent one). Visitors can move artboards, sketch on a layer above them, zoom and pan, hide
 // layers, grade everything with an adjustment layer, and step back through the history.
 // Selecting an artboard shows its project in Properties (on phones its details sit under it).
-// If an onOpen is passed, activating a selected artboard opens the case study (off for now).
 // View maths and history live in studio.js (tested).
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { BOARD, HEAD, layoutBoards, fit, zoomAt, toDoc, erase, historyInit, historyReduce, current, filterOf } from './studio.js'
@@ -50,7 +49,7 @@ function marks(offset, z, length) {
   return out
 }
 
-export default function Studio({ head, projects, onOpen, active }) {
+export default function Studio({ head, projects, active }) {
   const boards = boardsOf(projects)
   const [hist, dispatch] = useReducer(historyReduce, boards, (b) => historyInit(initDoc(b)))
   const doc = current(hist)
@@ -95,7 +94,6 @@ export default function Studio({ head, projects, onOpen, active }) {
     dispatchEvent(new CustomEvent('guide:present', { detail: art ? { id: b.p.id, label: b.label, rect: art.getBoundingClientRect() } : null }))
   }
   const activate = (b) => {
-    if (sel === b.key && onOpen) return onOpen(b.p)
     if (!narrow()) { setSel(b.key); setBottom('properties') }
     present(b.key)
   }
@@ -213,7 +211,6 @@ export default function Studio({ head, projects, onOpen, active }) {
   }
 
   const MENUS = [
-    ...(onOpen ? [['File', [['Open project', 'Enter', () => onOpen((selBoard ?? boards[0]).p)]]]] : []),
     ['Edit', [['Undo', 'Ctrl+Z', undo, hist.at > 0], ['Redo', 'Ctrl+Shift+Z', redo, hist.at < hist.list.length - 1],
       ['Clear sketch', '', () => commit('Clear sketch', { ...doc, strokes: [] }), doc.strokes.length > 0]]],
     ['Image', [['Reset adjustments', '', () => commit('Reset adjustments', { ...doc, adj: NO_ADJ }), filterOf(doc.adj) !== 'none']]],
@@ -424,7 +421,6 @@ export default function Studio({ head, projects, onOpen, active }) {
                     <div><dt>X</dt><dd>{doc.pos[sel].x}</dd></div><div><dt>Y</dt><dd>{doc.pos[sel].y}</dd></div>
                   </dl>
                   {selBoard.p.details && <p>{selBoard.p.details}</p>}
-                  {onOpen && <button type="button" className="props-open" aria-haspopup="dialog" onClick={() => onOpen(selBoard.p)}>Open project</button>}
                 </div>
               ) : (
                 <div className="props">

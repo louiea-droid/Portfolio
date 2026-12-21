@@ -1,42 +1,48 @@
-// The six pages of the folder and what's on each. Each page is a full-screen sheet that
+// The five pages of the folder and what's on each. Each page is a full-screen sheet that
 // scrolls inside itself; Book turns them.
-import { chapters, projects, profile, process, stack, experience, about, quotes, model3d, reel } from '../content.js'
-import { lazy, Suspense } from 'react'
-import { PAGES, roomSteps } from './book.js'
+import { chapters, projects, profile, process, tools, experience, about, quotes, models3d, reel } from '../content.js'
+import { lazy, Suspense, useState } from 'react'
+import { PAGES, ROOM, roomSteps } from './book.js'
 import { ProjectCards, Contact } from '../work.jsx'
 import Camera from './Camera.jsx'
 import Studio from './Studio.jsx'
-import { CodeVisual, DeviceVisual } from '../visuals.jsx'
+import WebPage from './WebPage.jsx'
 
 const Room = lazy(() => import('../room/Room.jsx'))
 const webgl2 = typeof document !== 'undefined' && !!document.createElement('canvas').getContext('webgl2')
-const STEPS = roomSteps(model3d)
-
-// The 3D room's own controls: a Fusion-style part list (jumps the tutorial) and the step bar.
-// room = { step, onStep, active } from Book.
-function RoomUI({ step, onStep, active }) {
-  const s = STEPS[step]
+// The 3D room: the picked project (a model to spin, or a video), and for an assembly its
+// Fusion-style part list (jumps the tutorial) and the step bar.
+// room = { model, onModel, step, onStep, active } from Book.
+function RoomUI({ model: mi, step, onStep, active, warm }) {
+  const m = models3d[mi]
+  const steps = roomSteps(m)
+  const s = steps[step] ?? steps[0]
+  if (m.kind === 'video') return <video key={m.id} className="room-video" src={m.src} poster={m.poster} controls playsInline preload="metadata" />
   return (
     <>
-      {webgl2 && <Suspense fallback={null}><Room focus={s.focus} explode={s.explode} active={active} /></Suspense>}
-      <nav className="parts" aria-label="FLOSR parts">
+      {warm && webgl2 && <Suspense fallback={null}><Room key={m.id} model={m} focus={s.focus} explode={s.explode} active={active} /></Suspense>}
+      {m.kind === 'parts' && <>
+      <nav className="parts" aria-label={`${m.name} parts`}>
         <p className="parts-title">Parts</p>
         <button type="button" onClick={() => onStep(1)} aria-current={step === 1 ? 'step' : undefined}>
           <span aria-hidden="true">0</span>All parts
         </button>
-        {model3d.parts.map((p, i) => (
+        {m.parts.map((p, i) => (
           <button key={p.node} type="button" onClick={() => onStep(i + 2)} aria-current={step === i + 2 ? 'step' : undefined}>
             <span aria-hidden="true">{i + 1}</span>{p.label}
           </button>
         ))}
       </nav>
-      <div className="room-steps" aria-hidden="true">{STEPS.map((_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
+      <div className="room-steps" aria-hidden="true">{steps.map((_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
+      </>}
     </>
   )
 }
 
 const chapter = (id) => chapters.find((c) => c.id === id)
 const inChapter = (id) => projects.filter((p) => p.chapter === id)
+
+const Tools = ({ list }) => <ul className="stack" aria-label="Tools I use">{list.map((t) => <li key={t}>{t}</li>)}</ul>
 
 function Head({ id }) {
   const c = chapter(id)
@@ -48,60 +54,87 @@ function Head({ id }) {
   )
 }
 
-function Body({ id, page, onOpen, room }) {
-  const cards = <ProjectCards list={inChapter(id)} onOpen={onOpen} />
+function Body({ id, page, room }) {
+  const cards = <ProjectCards list={inChapter(id)} />
   switch (id) {
     case 'graphic':
-      return <Studio head={<Head id={id} />} projects={inChapter(id)} onOpen={onOpen} active={PAGES[page] === 'graphic'} />
+      return <Studio head={<><Head id={id} /><Tools list={tools.graphic} /></>} projects={inChapter(id)} active={PAGES[page] === 'graphic'} />
     case 'image':
-      return <><div className="sheet-text"><Head id={id} />{cards}</div><div className="sheet-art"><Camera {...reel} /></div></>
+      return <><div className="sheet-text"><Head id={id} />{cards}<Tools list={tools.image} /></div><div className="sheet-art"><Camera {...reel} /></div></>
     case 'model':
       return (
         <>
           <div className="room-head">
-            <h2 id={`title-${id}`} tabIndex={-1}>{model3d.name}</h2>
-            <p>{model3d.revision}, modelled in Fusion 360</p>
+            {models3d.length > 1 && (
+              <div className="kinds" role="group" aria-label="3D projects">
+                {models3d.map((x, i) => <button key={x.id} type="button" aria-pressed={i === room.model} onClick={() => room.onModel(i)}>{x.name}</button>)}
+              </div>
+            )}
+            <h2 id={`title-${id}`} tabIndex={-1}>{models3d[room.model].name}</h2>
+            <p>{models3d[room.model].subtitle}</p>
+            <Tools list={tools.model} />
           </div>
           <RoomUI {...room} />
         </>
       )
     case 'web':
-      return (
-        <>
-          <div className="sheet-text">
-            <Head id={id} />
-            {cards}
-            <ul className="stack" aria-label="Tools I use">{stack.map((s) => <li key={s}>{s}</li>)}</ul>
-            <ol className="steps">{process.map((s) => <li key={s.title}><h3>{s.title}</h3><p>{s.text}</p></li>)}</ol>
-          </div>
-          <div className="sheet-art"><CodeVisual play={PAGES[page] === 'web'} /></div>
-        </>
-      )
-    case 'ui':
-      return <><div className="sheet-text"><Head id={id} />{cards}</div><div className="sheet-art"><DeviceVisual items={inChapter('ui')} /></div></>
+      return <WebPage head={<Head id={id} />} projects={inChapter(id)} tools={tools.web} process={process} />
     case 'contact':
+      // A game character sheet: every panel is framed like Louie's dialog box.
       return (
-        <div className="sheet-text about">
+        <div className="about">
           <h2 id={`title-${id}`} tabIndex={-1}>{chapter(id).title}</h2>
-          <div className="about-intro">
-            <div className="portrait-cutout">
-              <img src={profile.photo.cutout ?? profile.photo.src} alt={profile.photo.alt}
-                width={profile.photo.width} height={profile.photo.height} loading="lazy" decoding="async" />
-            </div>
-            <div className="about-text">{about.text.map((t) => <p key={t}>{t}</p>)}</div>
+          <div className="about-main">
+            <section className="panel" aria-label="Character">
+              <p className="panel-title" aria-hidden="true">Character</p>
+              <div className="profile-card">
+                <div className="portrait-cutout">
+                  <img src={profile.photo.cutout ?? profile.photo.src} alt={profile.photo.alt}
+                    width={profile.photo.width} height={profile.photo.height} loading="lazy" decoding="async" />
+                </div>
+                <div>
+                  <p className="profile-name">{profile.name}</p>
+                  <p className="profile-role">{profile.role}</p>
+                  <dl className="facts">{about.facts.map(([k, v]) => <div key={k} className={k === 'Status' ? 'status' : undefined}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                </div>
+              </div>
+              <div className="about-text">{about.text.map((t) => <p key={t}>{t}</p>)}</div>
+            </section>
+            <section className="panel" aria-label="Skills">
+              <p className="panel-title" aria-hidden="true">Skills</p>
+              <dl className="skills">
+                {PAGES.filter((p) => tools[p]).map((p) => (
+                  <div key={p}>
+                    <dt><a href={`#${p}`}>{chapter(p).title}</a></dt>
+                    <dd><ul className="stack">{tools[p].map((t) => <li key={t}>{t}</li>)}</ul></dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            {quotes.length > 0 && (
+              <ul className="quotes" aria-label="What people say">
+                {quotes.map((q) => (
+                  <li key={q.name}><blockquote><p>{q.text}</p></blockquote><p className="quote-by"><strong>{q.name}</strong>{q.role}</p></li>
+                ))}
+              </ul>
+            )}
+            <section className="panel" aria-label="Experience">
+              <p className="panel-title" aria-hidden="true">Quest log</p>
+              <ol className="quests">
+                {experience.map((x) => (
+                  <li key={x.title}>
+                    <span className="when">{x.years}</span>
+                    <strong>{x.title}{/now$/.test(x.years) && <em className="ongoing">Ongoing</em>}</strong>
+                    <span>{x.org}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
           </div>
-          <dl className="facts">{about.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          {quotes.length > 0 && (
-            <ul className="quotes" aria-label="What people say">
-              {quotes.map((q) => (
-                <li key={q.name}><blockquote><p>{q.text}</p></blockquote><p className="quote-by"><strong>{q.name}</strong>{q.role}</p></li>
-              ))}
-            </ul>
-          )}
-          <ol className="timeline" aria-label="Experience">
-            {experience.map((x) => <li key={x.title}><span className="when">{x.years}</span><strong>{x.title}</strong><span>{x.org}</span></li>)}
-          </ol>
-          <Contact />
+          <aside className="panel about-side" aria-label="Send a message">
+            <p className="panel-title" aria-hidden="true">Send a message</p>
+            <Contact />
+          </aside>
         </div>
       )
     default:
@@ -111,7 +144,11 @@ function Body({ id, page, onOpen, room }) {
 
 // page: the current page. Sheets before it are turned, sheets after it wait below; only the current one is live.
 // delays: { [index]: ms } staggers a multi-page riffle. sheetRefs collects each sheet for Book (scroll edges).
-export default function Pages({ page, delays = {}, onOpen, room, sheetRefs, className = '' }) {
+export default function Pages({ page, delays = {}, room, sheetRefs, className = '' }) {
+  // The 3D library (157 kB) and model (~870 kB) load once the visitor reaches the page before the
+  // room, so the cover stays light and the room is ready when they arrive.
+  const [warm, setWarm] = useState(false)
+  if (!warm && page >= ROOM - 1) setWarm(true)
   return (
     <div className={`inside ${className}`}>
       {PAGES.map((id, i) => (
@@ -119,7 +156,7 @@ export default function Pages({ page, delays = {}, onOpen, room, sheetRefs, clas
           className={`sheet sheet-${id}${id === 'model' ? ' room' : id === 'graphic' ? ' studio-page' : ''}${i < page ? ' turned' : i > page ? ' below' : ''}`}
           style={{ zIndex: 100 - i, transitionDelay: `${delays[i] ?? 0}ms` }} inert={i !== page}
           ref={(el) => { if (sheetRefs && el) sheetRefs.current[i] = el }}>
-          <Body id={id} page={page} onOpen={onOpen} room={room} />
+          <Body id={id} page={page} room={{ ...room, warm }} />
         </section>
       ))}
     </div>

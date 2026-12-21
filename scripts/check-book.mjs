@@ -1,8 +1,8 @@
 // Run: npm test
 import assert from 'node:assert/strict'
-import { PAGES, ROOM, go, jump, turnOrder, fromHash, hashFor, createWheelGate, atEdge, swipeDir, roomSteps } from '../src/book/book.js'
+import { PAGES, ROOM, go, jump, arrival, turnOrder, fromHash, hashFor, createWheelGate, atEdge, swipeDir, roomSteps } from '../src/book/book.js'
 
-assert.deepEqual(PAGES, ['graphic', 'image', 'model', 'web', 'ui', 'contact'])
+assert.deepEqual(PAGES, ['graphic', 'image', 'model', 'web', 'contact'])
 assert.equal(ROOM, 2)
 // go: next/back, room steps first, no-op at ends, 0 closes
 assert.deepEqual(go({ page: 0, step: 0 }, 1, 8), { page: 1, step: 0 })
@@ -12,9 +12,12 @@ assert.deepEqual(go({ page: 2, step: 7 }, 1, 8), { page: 3, step: 0 })
 assert.deepEqual(go({ page: 2, step: 1 }, -1, 8), { page: 2, step: 0 })
 assert.deepEqual(go({ page: 2, step: 0 }, -1, 8), { page: 1, step: 0 })
 assert.deepEqual(go({ page: 3, step: 0 }, -1, 8), { page: 2, step: 0 })
-assert.deepEqual(go({ page: 5, step: 0 }, 1, 8), { page: 5, step: 0 })
+assert.deepEqual(go({ page: 4, step: 0 }, 1, 8), { page: 4, step: 0 })
 assert.deepEqual(go({ page: 4, step: 0 }, 0, 8), { close: true })
 assert.deepEqual(jump(4), { page: 4, step: 0 })
+// arrival: every page has its own way in; reduced motion always crossfades
+assert.deepEqual(PAGES.map((_, i) => arrival(i)), ['brush', 'flash', 'portal', 'code', 'menu'])
+assert.equal(arrival(ROOM, true), 'flip')
 // turnOrder: forward flips nearest first; backward brings the nearest back last
 assert.deepEqual(turnOrder(0, 3), [{ index: 0, delay: 0 }, { index: 1, delay: 110 }, { index: 2, delay: 220 }])
 assert.deepEqual(turnOrder(4, 1), [{ index: 3, delay: 0 }, { index: 2, delay: 110 }, { index: 1, delay: 220 }])
@@ -24,7 +27,7 @@ assert.deepEqual(fromHash('#web'), { page: 3, work: null })
 assert.deepEqual(fromHash('#work/mr-brew'), { page: 3, work: 'mr-brew' })
 assert.deepEqual(fromHash('#work/nope'), { page: -1, work: null })
 assert.deepEqual(fromHash(''), { page: -1, work: null })
-assert.equal(hashFor(5), '#contact')
+assert.equal(hashFor(4), '#contact')
 assert.equal(hashFor(-1), '')
 // wheel: one turn per gesture; a new gesture after 200ms quiet; horizontal and tiny deltas ignored
 const gate = createWheelGate()
@@ -75,9 +78,11 @@ assert.deepEqual(runTo(0, 0, G, 1366, 768, 360), { x: -35, y: 64 + 210 - 734, fl
 console.log('book navigation: ok')
 
 import { SPRITE } from '../src/guide/sprite.js'
+import { FRAMES } from '../src/guide/player.js'
+assert.deepEqual(Object.keys(FRAMES), Object.keys(SPRITE.frames))
 assert.equal(SPRITE.w, 60)
 assert.equal(SPRITE.h, 72)
-for (const [name, rows] of Object.entries(SPRITE.frames)) {
+for (const [name, rows] of Object.entries(FRAMES)) {
   assert.equal(rows.length, SPRITE.h, `${name} height`)
   for (const r of rows) {
     assert.equal(r.length, SPRITE.w, `${name} row width`)
@@ -95,11 +100,30 @@ for (const [move, n] of Object.entries(MOVES)) {
 console.log('sprite: ok')
 
 // content: a guide line for every page except the room (which talks through its tour), and a full tour
-import { guide, model3d } from '../src/content.js'
+import { guide, models3d, projects, tools, places } from '../src/content.js'
 for (const id of PAGES.filter((p) => p !== 'model')) assert.ok(guide[id], `guide line for ${id}`)
-assert.ok(model3d.tour.intro && model3d.tour.apart && model3d.tour.outro)
-assert.equal(roomSteps(model3d).length, model3d.parts.length + 3)
-assert.ok(roomSteps(model3d).every((s) => !/[{}]/.test(s.text)), 'no placeholder braces')
+for (const id of PAGES) assert.ok(places[id], `map place for ${id}`)
+// 3D projects: unique ids; an assembly has a full tour; a model has a file, a video a src
+assert.equal(new Set(models3d.map((m) => m.id)).size, models3d.length)
+for (const m of models3d) {
+  assert.ok(['parts', 'model', 'video'].includes(m.kind) && m.name && m.subtitle, `${m.id}: kind, name, subtitle`)
+  if (m.kind === 'video') assert.ok(m.src, `${m.id}: src`)
+  else assert.ok(m.file, `${m.id}: file`)
+  if (m.kind === 'parts') {
+    assert.ok(m.tour.intro && m.tour.apart && m.tour.outro, `${m.id}: tour`)
+    assert.equal(roomSteps(m).length, m.parts.length + 3)
+  }
+  assert.ok(roomSteps(m).every((s) => !/[{}]/.test(s.text)), 'no placeholder braces')
+}
+assert.deepEqual(roomSteps({ kind: 'video', name: 'Intro' }), [{ focus: -1, explode: 0, text: 'Intro.' }])
+// the web page: every project has a kind, a stack and features; links are real https URLs
+for (const p of projects.filter((x) => x.chapter === 'web')) {
+  assert.ok(['website', 'webapp', 'app'].includes(p.kind), `${p.id}: kind`)
+  assert.ok(p.stack?.length && p.stack.every(([k, v]) => k && v), `${p.id}: stack`)
+  assert.ok(p.features?.length, `${p.id}: features`)
+  for (const l of p.links ?? []) assert.equal(new URL(l.url).protocol, 'https:', `${p.id}: link`)
+}
+for (const page of ['graphic', 'image', 'model', 'web']) assert.ok(tools[page]?.length, `tools for ${page}`)
 console.log('content: ok')
 
 // Graphic page editor: view maths, undo history, eraser, adjustment filter.
