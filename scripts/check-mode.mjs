@@ -2,11 +2,14 @@
 import assert from 'node:assert/strict'
 import { pickMode } from '../src/mode.js'
 
-assert.equal(pickMode('', null), '2d')
-assert.equal(pickMode('?v=3d', '2d'), '3d')
-assert.equal(pickMode('', '3d'), '3d')
-assert.equal(pickMode('?v=x', null), '2d')
-assert.equal(pickMode('?v=x', '3d'), '3d')
-assert.equal(pickMode('?a=1&v=2d', '3d'), '2d')
-assert.equal(pickMode('', 'junk'), '2d')
+assert.equal(pickMode('', null), 'classic')
+assert.equal(pickMode('?v=folder', 'classic'), 'folder')
+assert.equal(pickMode('', 'folder'), 'folder')
+assert.equal(pickMode('?v=x', null), 'classic')
+assert.equal(pickMode('?v=x', 'folder'), 'folder')
+assert.equal(pickMode('?a=1&v=classic', 'folder'), 'classic')
+assert.equal(pickMode('', 'junk'), 'classic')
+// Old links and saved choices from before the rename still work
+assert.equal(pickMode('?v=3d', null), 'folder')
+assert.equal(pickMode('', '2d'), 'classic')
 console.log('mode ok')

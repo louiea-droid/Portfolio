@@ -1,9 +1,9 @@
-// The regular 2D site: a nav bar and sections you scroll. Section ids are the folder's page ids,
+// The classic site: a nav bar and sections you scroll. Section ids are the folder's page ids,
 // so #web or #work/<id> lands in the same place in either version.
 import { useEffect, useRef, useState } from 'react'
 import { profile, chapters, projects, models3d, experience, tools, about, reel } from '../content.js'
 import { Contact } from '../work.jsx'
-import { switchTo } from '../mode.js'
+import { leave } from '../portal.js'
 import Logo from './Logo.jsx'
 import Pixel from './Pixel.jsx'
 import Field from './Field.jsx'
@@ -19,11 +19,18 @@ const inChapter = (id) => projects.filter((p) => p.chapter === id)
 const shotsOf = (p) => [p.image && { src: p.image, alt: p.alt }, ...(p.gallery ?? [])].filter(Boolean)
 const allTools = [...new Set(Object.values(tools).flat())]
 
+// The two versions of the site, as the switch names and explains them.
+const VERSIONS = [
+  ['classic', 'Classic', 'Classic site: everything on one scrolling page'],
+  ['folder', 'Folder', 'Interactive folder: open the file and pixel Louie walks you through it'],
+]
+
 export function ModeSwitch({ mode }) {
   return (
     <div className="mode" role="group" aria-label="Site version">
-      {['2d', '3d'].map((m) => (
-        <button key={m} type="button" aria-pressed={m === mode} onClick={() => m !== mode && switchTo(m)}>{m.toUpperCase()}</button>
+      {VERSIONS.map(([m, label, about]) => (
+        <button key={m} type="button" aria-pressed={m === mode} title={about}
+          onClick={(e) => m !== mode && leave(m, e.currentTarget)}>{label}</button>
       ))}
     </div>
   )
@@ -173,7 +180,7 @@ export default function Flat() {
             <li key={id}><a href={href} aria-current={here === id ? 'true' : undefined} onClick={close}>{label}</a></li>
           ))}
         </ul>
-        <ModeSwitch mode="2d" />
+        <ModeSwitch mode="classic" />
         <a className="f-btn f-cta" href="#get-in-touch">Contact</a>
         <a className="f-btn f-primary" href={RESUME} download={RESUME_NAME}>Résumé<span className="sr-only"> (PDF)</span></a>
         <span className="f-progress" aria-hidden="true" />
@@ -218,8 +225,8 @@ export default function Flat() {
                 <h3>{flosr.name}</h3>
                 <p className="f-kind">{flosr.subtitle}</p>
                 <ol>{flosr.parts.map((x) => <li key={x.node}>{x.label}</li>)}</ol>
-                <button type="button" className="f-btn f-warm" onClick={() => switchTo('3d')}>Take it apart in 3D</button>
-                <p className="f-note">Opens the 3D version of this site. Open the folder there and you land on FLOSR.</p>
+                <button type="button" className="f-btn f-warm" onClick={(e) => leave('folder', e.currentTarget)}>Take it apart in 3D</button>
+                <p className="f-note">Opens the interactive folder version of this site. Open the file and you land on FLOSR.</p>
               </aside>
             )}
           </div>
@@ -265,7 +272,7 @@ export default function Flat() {
         <p>{profile.location}</p>
         <p><a href={`mailto:${profile.email}`}>{profile.email}</a></p>
         <p><a href={RESUME} download={RESUME_NAME}>Download my résumé (PDF)</a></p>
-        <button type="button" className="f-link" onClick={() => switchTo('3d')}>Explore the 3D version</button>
+        <button type="button" className="f-link" onClick={(e) => leave('folder', e.currentTarget)}>Open the interactive folder</button>
       </footer>
     </div>
   )

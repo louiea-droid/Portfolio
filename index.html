@@ -30,6 +30,12 @@
       }
     </script>
 
+    <!-- Arriving through the version-switch portal (src/portal.js): start dark, before anything paints. -->
+    <script>
+      try { if (sessionStorage.getItem('portal')) document.documentElement.classList.add('arriving') } catch (e) {}
+    </script>
+    <style>html.arriving::after { content: ''; position: fixed; inset: 0; z-index: 1002; background: #0c0f15; }</style>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

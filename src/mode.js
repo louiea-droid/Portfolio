@@ -1,11 +1,14 @@
-// Which version of the site to show: the regular 2D site (default) or the 3D folder.
-// ?v=2d / ?v=3d in the URL wins, then the visitor's last choice on this device.
-const MODES = ['2d', '3d']
+// Which version of the site to show: the classic one-page site (default) or the interactive folder.
+// ?v=classic / ?v=folder in the URL wins, then the visitor's last choice on this device.
+// Old names (2d / 3d) from before the rename still map across.
+const OLD = { '2d': 'classic', '3d': 'folder' }
+const norm = (v) => OLD[v] ?? v
+const MODES = ['classic', 'folder']
 
 export function pickMode(search, stored) {
-  const v = new URLSearchParams(search).get('v')
+  const v = norm(new URLSearchParams(search).get('v'))
   if (MODES.includes(v)) return v
-  return MODES.includes(stored) ? stored : '2d'
+  return MODES.includes(norm(stored)) ? norm(stored) : 'classic'
 }
 
 function stored() {
@@ -15,6 +18,7 @@ function stored() {
 export const getMode = () => pickMode(location.search, stored())
 
 // Reloads into the other version, keeping the hash so #web or #work/<id> lands in the same place.
+// The portal animation (src/portal.js) runs before this.
 export function switchTo(mode) {
   try { localStorage.setItem('view', mode) } catch { /* private mode: the ?v= still works */ }
   location.assign(`?v=${mode}${location.hash}`)

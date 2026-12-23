@@ -1,4 +1,4 @@
-/* The regular 2D site. Light paper page, ink text, one ink band (3D). Motion: one hero entrance,
+/* The classic site. Light paper page, ink text, one ink band (3D). Motion: one hero entrance,
    the logo drawing itself, pixel Louie, a tool ticker, and screens settling in as you scroll. */
 
 body:has(.flat) { height: auto; overflow: auto; background: var(--paper); }
@@ -65,7 +65,7 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 }
 @keyframes progress { to { transform: scaleX(1); } }
 
-/* The 2D | 3D switch (also shown in the folder site). Pixel type: a nod to the game version. */
+/* The Classic | Folder switch (also shown in the folder site). Pixel type: a nod to the game version. */
 .mode { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--ink); }
 .mode button {
   min-width: 40px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 5px; background: none;
@@ -390,4 +390,10 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 @media (max-width: 720px) {
   .f-duo { padding-inline: 16px; }
   .f-duo .f-section + .f-section { border-top: 0; }
+}
+
+/* Narrow phones: the LA mark alone, so the nav fits on one line with the Classic | Folder switch */
+@media (max-width: 440px) {
+  .f-nav .logo-name { display: none; }
+  .mode button { min-width: 0; padding: 0 9px; font-size: 0.875rem; }
 }
