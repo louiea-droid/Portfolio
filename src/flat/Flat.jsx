@@ -30,7 +30,7 @@ export function ModeSwitch({ mode }) {
     <div className="mode" role="group" aria-label="Site version">
       {VERSIONS.map(([m, label, about]) => (
         <button key={m} type="button" aria-pressed={m === mode} title={about}
-          onClick={(e) => m !== mode && leave(m, e.currentTarget)}>{label}</button>
+          onClick={() => m !== mode && leave(m)}>{label}</button>
       ))}
     </div>
   )
@@ -225,7 +225,7 @@ export default function Flat() {
                 <h3>{flosr.name}</h3>
                 <p className="f-kind">{flosr.subtitle}</p>
                 <ol>{flosr.parts.map((x) => <li key={x.node}>{x.label}</li>)}</ol>
-                <button type="button" className="f-btn f-warm" onClick={(e) => leave('folder', e.currentTarget)}>Take it apart in 3D</button>
+                <button type="button" className="f-btn f-warm" onClick={() => leave('folder')}>Take it apart in 3D</button>
                 <p className="f-note">Opens the interactive folder version of this site. Open the file and you land on FLOSR.</p>
               </aside>
             )}
@@ -272,7 +272,7 @@ export default function Flat() {
         <p>{profile.location}</p>
         <p><a href={`mailto:${profile.email}`}>{profile.email}</a></p>
         <p><a href={RESUME} download={RESUME_NAME}>Download my résumé (PDF)</a></p>
-        <button type="button" className="f-link" onClick={(e) => leave('folder', e.currentTarget)}>Open the interactive folder</button>
+        <button type="button" className="f-link" onClick={() => leave('folder')}>Open the interactive folder</button>
       </footer>
     </div>
   )

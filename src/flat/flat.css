@@ -397,3 +397,10 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
   .f-nav .logo-name { display: none; }
   .mode button { min-width: 0; padding: 0 9px; font-size: 0.875rem; }
 }
+
+/* The version switch (src/portal.js). portal-hide: the real hero art is hidden while its copy flies.
+   portal-in: coming back from the folder, the panel and photo are already in place (their entrance
+   counts as finished) and the text and pixel Louie hold their entrance until the switch is done. */
+html.portal-hide .f-hero-art { visibility: hidden; }
+html.portal-in .f-hero-art::before, html.portal-in .f-hero-art > img { animation-delay: -10s; }
+html.portal-in .f-hero :is(.f-status, .f-role, .f-pitch, .f-actions, .f-line > span, .pixel) { animation-play-state: paused; }

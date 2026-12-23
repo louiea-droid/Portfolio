@@ -17,9 +17,10 @@ function stored() {
 
 export const getMode = () => pickMode(location.search, stored())
 
-// Reloads into the other version, keeping the hash so #web or #work/<id> lands in the same place.
-// The portal animation (src/portal.js) runs before this.
+// Swaps the version in place (App listens for mode:set), keeping the hash so #web or #work/<id>
+// lands in the same place. The transition (src/portal.js) plays around this.
 export function switchTo(mode) {
   try { localStorage.setItem('view', mode) } catch { /* private mode: the ?v= still works */ }
-  location.assign(`?v=${mode}${location.hash}`)
+  history.replaceState(history.state, '', `?v=${mode}${location.hash}`)
+  dispatchEvent(new CustomEvent('mode:set', { detail: mode }))
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { getMode } from './mode.js'
 import Flat from './flat/Flat.jsx'
 
@@ -6,5 +6,12 @@ import Flat from './flat/Flat.jsx'
 const Book = lazy(() => import('./book/Book.jsx'))
 
 export default function App() {
-  return getMode() === 'folder' ? <Suspense fallback={null}><Book /></Suspense> : <Flat />
+  const [mode, setMode] = useState(getMode)
+  // switchTo() in mode.js swaps the version without a reload, so the transition can run across it.
+  useEffect(() => {
+    const on = (e) => setMode(e.detail)
+    addEventListener('mode:set', on)
+    return () => removeEventListener('mode:set', on)
+  }, [])
+  return mode === 'folder' ? <Suspense fallback={null}><Book /></Suspense> : <Flat />
 }
