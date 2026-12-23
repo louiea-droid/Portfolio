@@ -402,5 +402,6 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
    portal-in: coming back from the folder, the panel and photo are already in place (their entrance
    counts as finished) and the text and pixel Louie hold their entrance until the switch is done. */
 html.portal-hide .f-hero-art { visibility: hidden; }
-html.portal-in .f-hero-art::before, html.portal-in .f-hero-art > img { animation-delay: -10s; }
-html.portal-in .f-hero :is(.f-status, .f-role, .f-pitch, .f-actions, .f-line > span, .pixel) { animation-play-state: paused; }
+html.portal-in .f-hero-art::before, html.portal-in .f-hero-art > img, html.portal-in .pixel { animation-delay: -10s; }
+html.portal-in .f-hero :is(.f-status, .f-role, .f-pitch, .f-actions, .f-line > span) { animation-play-state: paused; }
+html.portal-in .pixel-say { visibility: hidden; }

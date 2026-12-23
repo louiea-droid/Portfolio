@@ -1,5 +1,5 @@
 // Pixel Louie on the hero panel: waves hello, points visitors to the folder version, dances when clicked,
-// and jumps into the portal when the visitor switches versions (src/portal.js sends pixel:dive).
+// and jumps into (and out of) the photo when the visitor switches versions (src/portal.js sends pixel:jump).
 // The sprite (~70 kB) loads after the page, in its own chunk.
 import { useEffect, useRef, useState } from 'react'
 
@@ -14,8 +14,8 @@ export default function Pixel() {
   useEffect(() => {
     let live = true, timer = 0
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const dive = () => { const m = mod.current; if (m && player.current) player.current.play([...m.M.jump.slice(0, 3), ...m.M.portal], 75) }
-    addEventListener('pixel:dive', dive)
+    const jump = () => { const m = mod.current; if (m && player.current) player.current.once(m.M.jump, 95) }
+    addEventListener('pixel:jump', jump)
     import('../guide/player.js').then((m) => {
       mod.current = m
       const { createPlayer } = m
@@ -26,7 +26,7 @@ export default function Pixel() {
       timer = setTimeout(() => { p.wave(); setLine(0) }, reduce ? 0 : 1100)
       p.idle()
     })
-    return () => { live = false; clearTimeout(timer); removeEventListener('pixel:dive', dive); player.current?.stop() }
+    return () => { live = false; clearTimeout(timer); removeEventListener('pixel:jump', jump); player.current?.stop() }
   }, [])
 
   // The line fades after a few seconds.

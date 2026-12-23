@@ -1,11 +1,13 @@
 // Switching between the classic site and the folder, without a reload (mode.js swaps it in place).
-// Classic -> folder: pixel Louie jumps into the photo panel, the panel grows until it fills the screen,
-// the folder is swapped in underneath, and the photo flies to the cover, becoming the taped polaroid.
-// Folder -> classic: the reverse; the polaroid lifts off, the dark shrinks back into the hero panel
-// and the photo settles into it. Reduced motion: a short fade.
+// Classic -> folder: pixel Louie leaps into the photo and merges with it (it turns to pixels, then
+// sharpens), then in one morph the panel fills the screen, the folder swaps in underneath and the photo
+// carries on onto the cover, becoming the taped polaroid. Folder -> classic: the reverse, and he leaps
+// back out of the photo. Reduced motion: a short fade.
 import { profile } from './content.js'
 import { switchTo } from './mode.js'
+import { pixelate } from './guide/pixelate.js'
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const frame = () => new Promise((r) => requestAnimationFrame(r))
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const px = (n) => `${n}px`
@@ -70,6 +72,21 @@ function photo(r) {
 const asCutout = (r) => ({ left: px(r.left), top: px(r.top), width: px(r.width), height: px(r.height), padding: '0px', rotate: '0deg', backgroundColor: 'rgb(255 255 255 / 0)' })
 const asPolaroid = (r) => ({ left: px(r.left), top: px(r.top), width: px(r.width), height: px(r.height), padding: px(r.pad), rotate: `${TILT}deg`, backgroundColor: 'rgb(255 255 255 / 1)' })
 
+// From his box to the photo's chest, where he lands.
+const offsetTo = (m, r) => [r.left + r.width / 2 - (m.left + m.width / 2), r.top + r.height * 0.4 - (m.top + m.height / 2)]
+// Part of the way from a box to the same box (a little smaller) centred on the screen.
+function toward(r, k) {
+  const w = r.width * 0.9, h = r.height * 0.9, cx = (innerWidth - w) / 2, cy = (innerHeight - h) / 2
+  return { left: r.left + (cx - r.left) * k, top: r.top + (cy - r.top) * k, width: r.width + (w - r.width) * k, height: r.height + (h - r.height) * k }
+}
+// The photo as pixel art, block size stepping through `cols` (the cut-out sampled down), over the copy.
+async function pixels(wrap, img, cols, ms = 70) {
+  if (!img?.naturalWidth) return
+  const c = add('canvas', 'portal-pix', wrap)
+  for (const n of cols) { pixelate(img, c, n); await wait(ms) }
+  c.remove()
+}
+
 async function fade(mode) {
   const veil = add('i', 'portal-veil')
   await veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' }).finished
@@ -91,32 +108,37 @@ async function toFolder() {
   }
   const art = document.querySelector('.f-hero-art'), img = art.querySelector(':scope > img')
   const me = document.querySelector('.pixel-me canvas')
+  const ir = img.getBoundingClientRect()
 
-  // He jumps down into the picture: the clip keeps his feet line still, so he sinks into the panel.
+  // He leaps from the panel's edge onto the photo, shrinking into it...
   if (me?.offsetWidth) {
-    dispatchEvent(new Event('pixel:dive'))
-    const h = me.offsetHeight
+    dispatchEvent(new Event('pixel:jump'))
+    const m = me.getBoundingClientRect(), [dx, dy] = offsetTo(m, ir)
     await me.animate([
-      { transform: 'translateY(0)', clipPath: 'inset(0 0 0 0)' },
-      { transform: 'translateY(-26px)', clipPath: 'inset(0 0 0 0)', offset: 0.32 },
-      { transform: `translateY(${h}px)`, clipPath: 'inset(0 0 100% 0)' },
-    ], { duration: 640, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).finished
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 110}px) scale(0.9)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
+    ], { duration: 620, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).finished
   }
-
-  // The panel grows to fill the screen; the photo stays where it is, on top.
-  const from = panelBox(art), ir = img.getBoundingClientRect()
+  // ...and they merge: the photo turns to pixels like him, then sharpens back into the real one.
+  const from = panelBox(art)
   const panel = add('div', 'portal-panel')
+  panel.style.clipPath = clipTo(from, ROUND)
   const pic = photo(ir)
-  document.documentElement.classList.add('portal-hide') // hides the real hero art (flat.css)
-  await panel.animate([{ clipPath: clipTo(from, ROUND) }, { clipPath: FULL }], { duration: 820, easing: EASE, fill: 'forwards' }).finished
+  document.documentElement.classList.add('portal-hide') // the real hero art hides under its copy (flat.css)
+  await pixels(pic.wrap, img, [9, 14, 22, 36, 60])
 
+  // One morph: the panel fills the screen while the photo drifts toward the middle, the folder
+  // swaps in underneath, and the photo carries on onto the cover, becoming the taped polaroid.
+  const mid = toward(ir, 0.4)
+  const grow = panel.animate([{ clipPath: clipTo(from, ROUND) }, { clipPath: FULL }], { duration: 640, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' }).finished
+  await Promise.all([grow, pic.wrap.animate([asCutout(ir), asCutout(mid)], { duration: 640, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' }).finished])
   await load
   switchTo('folder')
   const to = (await until('.cover .photo')) && polaroid()
   if (to) {
-    // The photo flies to the cover and turns into the taped polaroid.
-    pic.shot.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: 900, easing: 'ease-out', fill: 'forwards' })
-    await pic.wrap.animate([asCutout(ir), asPolaroid(to)], { duration: 900, easing: EASE, fill: 'forwards' }).finished
+    pic.shot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 560, easing: 'ease-in-out', fill: 'forwards' })
+    await pic.wrap.animate([asCutout(mid), asPolaroid(to)], { duration: 760, easing: 'cubic-bezier(.1,.5,.3,1)', fill: 'forwards' }).finished
   }
   await panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'ease-out', fill: 'forwards' }).finished
   await pic.wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished
@@ -138,18 +160,31 @@ async function toClassic() {
   switchTo('classic')
   scrollTo(0, 0)
   const art = await until('.f-hero-art')
-  const to = panelBox(art), ir = art.querySelector(':scope > img').getBoundingClientRect()
-  // The dark shrinks back into the hero panel while the photo settles into its place.
+  const img = art.querySelector(':scope > img')
+  const to = panelBox(art), ir = img.getBoundingClientRect()
+  // The dark shrinks back into the hero panel while the photo morphs back into its place.
   const shrink = panel.animate([{ clipPath: FULL }, { clipPath: clipTo(to, ROUND) }], { duration: 820, easing: EASE, fill: 'forwards' }).finished
   const settle = pic
     ? (pic.shot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-in', fill: 'forwards' }),
       pic.wrap.animate([{ ...asPolaroid(from), scale: 1.06 }, { ...asCutout(ir), scale: 1 }], { duration: 900, easing: EASE, fill: 'forwards' }).finished)
     : Promise.resolve()
   await Promise.all([shrink, settle])
+  // The photo breaks into pixels and he leaps back out of it to his spot.
+  if (pic) await pixels(pic.wrap, img, [60, 36, 22, 14], 60)
   root.classList.remove('portal-hide')
   await frame()
   panel.remove(); pic?.wrap.remove()
-  root.classList.remove('portal-in') // the name, lines and pixel Louie play their entrance now
+  const me = document.querySelector('.pixel-me canvas')
+  root.classList.remove('portal-in') // the name and lines play their entrance now
+  if (me?.offsetWidth) {
+    dispatchEvent(new Event('pixel:jump'))
+    const [dx, dy] = offsetTo(me.getBoundingClientRect(), ir)
+    await me.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 110}px) scale(0.9)`, opacity: 1, offset: 0.55 },
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+    ], { duration: 620, easing: 'cubic-bezier(.4,0,.6,1)' }).finished
+  }
 }
 
 // The version switch, the "Take it apart in 3D" button and the footer link call this.
