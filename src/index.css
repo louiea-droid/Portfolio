@@ -724,3 +724,9 @@ button.layer-main:hover { background: rgb(255 255 255 / 0.04); }
   .sheet.turned, .sheet.below { transform: none; filter: none; opacity: 0; }
   .sheet::after { display: none; }
 }
+
+/* The 2D | 3D switch (ModeSwitch in src/flat/Flat.jsx); beside the Map button once the folder is open. */
+.mode-3d { position: fixed; top: 14px; right: 20px; z-index: 20; }
+.mode-3d.beside-map { right: 124px; }
+.mode-3d .mode { box-shadow: 0 0 0 2px #f4f1e6, 0 0 0 4px var(--ink); border-radius: 0; }
+.mode-3d .mode button { border-radius: 0; }

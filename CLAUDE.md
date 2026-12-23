@@ -33,7 +33,9 @@ There's no UI test suite. Verify with `npm run lint`, `npm test`, `npm run build
 
 ## Architecture
 
-The site is a folder you open (design: `docs/superpowers/specs/2026-12-18-folder-portfolio-design.md`). The cover is pinned to a cork bulletin board; opening it plays a portal intro, then five full-screen pages ("sheets") show one at a time. A pixel-art Louie stands in the bottom-left corner; his RPG-style dialog box (Back / Next / Close file) is the on-screen navigation. Each page borrows the look of the tool it's about.
+**Two versions** (spec: `docs/superpowers/specs/2026-12-24-flat-site-design.md`). `App.jsx` asks `src/mode.js` which to show: the regular **2D** site (default) or the **3D** folder below. `?v=2d|3d` wins, then the visitor's last choice (localStorage `view`). `switchTo(mode)` saves it and reloads, keeping the hash. The 2D site is `src/flat/Flat.jsx` + `flat.css` (sticky nav, scrolling sections, same content as the folder); its section ids are the folder's page ids, so `#web` and `#work/<id>` work in both. Book is `lazy()`, so 2D visitors never download the folder or three.js. `ModeSwitch` (in Flat.jsx) is the 2D|3D toggle in both versions. The nav's Résumé button downloads `public/resume.pdf`.
+
+The 3D site is a folder you open (design: `docs/superpowers/specs/2026-12-18-folder-portfolio-design.md`). The cover is pinned to a cork bulletin board; opening it plays a portal intro, then five full-screen pages ("sheets") show one at a time. A pixel-art Louie stands in the bottom-left corner; his RPG-style dialog box (Back / Next / Close file) is the on-screen navigation. Each page borrows the look of the tool it's about.
 
 - `src/content.json`: the data the admin edits (profile, About text, projects, models3d, reel, experience, quotes, tools). `api/_content.js` is its schema; `npm test` runs it on the committed file. `src/content.js` re-exports it and keeps the hand-written copy (chapters, places, guide, process, about.facts), so components import from content.js as before. Hand edits to content.json must pass `npm test`.
 - `src/content.js`: **all site copy and data** (data via content.json): `profile`, `chapters` (page ids, titles, ledes), `guide` (Louie's line per page), `places` (map landmarks), `reel` (photos/videos for the photo page), `projects` (`chapter` places each on a page; web projects also have `kind`, `stack` as `[label, value]` pairs, `features`, `links`), `models3d` (the 3D page's projects: `kind` parts (Fusion assembly + parts tour), model (spin a .glb) or video; tabs show once there are two), `process`, `tools` (tool chips for the graphic, photo, 3D and web pages), `experience`, `quotes` (hidden while empty), `about`. Content edits go here, not in JSX.
@@ -80,4 +82,4 @@ Design: `docs/superpowers/specs/2026-12-21-admin-design.md`. A separate Vite ent
 - Web projects without screenshots or a live link: Interview Admin Panel. Graphic, photo and 3D projects still have no real images; real work via `image`/`alt`/`gallery` in `content.js` is the top priority.
 - `reel` (photos and videos) is empty; the photo page shows placeholders.
 - The newest experience entry is labelled "Independent"; the owner should confirm the label.
-- `profile.links` is empty (LinkedIn, résumé PDF in `/public`).
+- `profile.links` is empty (LinkedIn). The résumé PDF is `public/resume.pdf`, linked from the 2D nav.
