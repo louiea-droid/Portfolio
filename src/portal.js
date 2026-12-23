@@ -1,8 +1,11 @@
 // Switching between the classic site and the folder, without a reload (mode.js swaps it in place).
 // Classic -> folder: pixel Louie leaps into the photo and merges with it (it turns to pixels, then
 // sharpens), then in one morph the panel fills the screen, the folder swaps in underneath and the photo
-// carries on onto the cover, becoming the taped polaroid. Folder -> classic: the reverse, and he leaps
-// back out of the photo. Reduced motion: a short fade.
+// carries on onto the cover, becoming the taped polaroid.
+// Folder -> classic: the file closes first if it's open, then the same morph runs backwards and he
+// leaps back out of the photo. Reduced motion: a short fade.
+// The photo copy moves with transforms only (and its frame fades in as its own layer), so it keeps
+// gliding while React swaps the versions underneath.
 import { profile } from './content.js'
 import { switchTo } from './mode.js'
 import { pixelate } from './guide/pixelate.js'
@@ -11,8 +14,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const frame = () => new Promise((r) => requestAnimationFrame(r))
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const px = (n) => `${n}px`
-const EASE = 'cubic-bezier(.7,0,.2,1)'
 const TILT = 2.5 // the polaroid's rotation on the cover, deg (index.css .photo)
+// The morph is two legs that meet at full speed: speeding up, then slowing down.
+const IN = 'cubic-bezier(.5,0,.9,.55)'
+const OUT = 'cubic-bezier(.12,.5,.3,1)'
+const SMOOTH = 'cubic-bezier(.65,0,.35,1)'
 
 function add(tag, cls, parent = document.body) {
   const e = document.createElement(tag)
@@ -37,11 +43,10 @@ function panelBox(art) {
   return { left: a.left + l, top: a.top + t, width: a.width - l - r, height: a.height - t - b }
 }
 // clip-path for a full-screen layer cut down to a box.
-const clipTo = (r, round) => `inset(${px(r.top)} ${px(innerWidth - r.left - r.width)} ${px(innerHeight - r.top - r.height)} ${px(r.left)} round ${round})`
+const clipTo = (r) => `inset(${px(r.top)} ${px(innerWidth - r.left - r.width)} ${px(innerHeight - r.top - r.height)} ${px(r.left)} round 28px 28px 0px 0px)`
 const FULL = 'inset(0px 0px 0px 0px round 0px 0px 0px 0px)'
-const ROUND = '28px 28px 0px 0px'
 
-// The polaroid on the cover, if it's on screen: its untilted box and the frame's padding.
+// The polaroid on the cover, if it's showing: its untilted box and the frame's padding.
 function polaroid() {
   const p = document.querySelector('.cover .photo')
   if (!p) return null
@@ -51,7 +56,7 @@ function polaroid() {
   delete root.dataset.portal
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
   if (lock) root.dataset.portal = lock
-  if (!hit?.closest('.cover .front')) return null // the folder is open: the cover isn't showing
+  if (!hit?.closest('.cover .front')) return null // the file is open: the cover isn't showing
   // Undo the tilt on the bounding box: W = w cos + h sin, H = w sin + h cos.
   const a = (TILT * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), d = c * c - s * s
   const w = (r.width * c - r.height * s) / d, h = (r.height * c - r.width * s) / d
@@ -59,32 +64,51 @@ function polaroid() {
   return { left: r.left + r.width / 2 - w / 2, top: r.top + r.height / 2 - h / 2, width: w, height: h, pad }
 }
 
-// The flying photo: the cut-out over the polaroid shot, cross-faded on the way.
-function photo(r) {
+// The photo copy, laid out once at box `s`; every move after is a transform relative to it.
+// frame: the polaroid's white border (fades in); inner: the picture (cut-out over the full shot).
+function photo(s) {
   const wrap = add('div', 'portal-photo')
-  const cut = add('img', '', wrap)
+  Object.assign(wrap.style, { left: px(s.left), top: px(s.top), width: px(s.width), height: px(s.height) })
+  const frame = add('i', 'portal-frame', wrap)
+  const inner = add('div', 'portal-inner', wrap)
+  const cut = add('img', '', inner)
   cut.src = profile.photo.cutout ?? profile.photo.src
-  const shot = add('img', 'portal-shot', wrap)
+  const shot = add('img', 'portal-shot', inner)
   shot.src = profile.photo.src
-  Object.assign(wrap.style, { left: px(r.left), top: px(r.top), width: px(r.width), height: px(r.height) })
-  return { wrap, shot }
+  return { s, wrap, frame, inner, shot }
 }
-const asCutout = (r) => ({ left: px(r.left), top: px(r.top), width: px(r.width), height: px(r.height), padding: '0px', rotate: '0deg', backgroundColor: 'rgb(255 255 255 / 0)' })
-const asPolaroid = (r) => ({ left: px(r.left), top: px(r.top), width: px(r.width), height: px(r.height), padding: px(r.pad), rotate: `${TILT}deg`, backgroundColor: 'rgb(255 255 255 / 1)' })
+// Transform that puts the copy (laid out at s) over box r, turned by rot degrees.
+const at = (s, r, rot = 0) => `translate(${px(r.left + r.width / 2 - s.left - s.width / 2)}, ${px(r.top + r.height / 2 - s.top - s.height / 2)}) rotate(${rot}deg) scale(${r.width / s.width}, ${r.height / s.height})`
+// The picture inside the polaroid's border.
+const framed = (r) => `scale(${1 - (2 * r.pad) / r.width}, ${1 - (2 * r.pad) / r.height})`
 
-// From his box to the photo's chest, where he lands.
-const offsetTo = (m, r) => [r.left + r.width / 2 - (m.left + m.width / 2), r.top + r.height * 0.4 - (m.top + m.height / 2)]
 // Part of the way from a box to the same box (a little smaller) centred on the screen.
 function toward(r, k) {
   const w = r.width * 0.9, h = r.height * 0.9, cx = (innerWidth - w) / 2, cy = (innerHeight - h) / 2
   return { left: r.left + (cx - r.left) * k, top: r.top + (cy - r.top) * k, width: r.width + (w - r.width) * k, height: r.height + (h - r.height) * k }
 }
-// The photo as pixel art, block size stepping through `cols` (the cut-out sampled down), over the copy.
-async function pixels(wrap, img, cols, ms = 70) {
-  if (!img?.naturalWidth) return
-  const c = add('canvas', 'portal-pix', wrap)
+// From his box to the photo's chest, where he lands.
+const offsetTo = (m, r) => [r.left + r.width / 2 - (m.left + m.width / 2), r.top + r.height * 0.4 - (m.top + m.height / 2)]
+// The photo as pixel art over the copy, block size stepping through `cols`. Returns the canvas.
+async function pixels(inner, img, cols, ms = 40) {
+  if (!img?.naturalWidth) return null
+  const c = add('canvas', 'portal-pix', inner)
   for (const n of cols) { pixelate(img, c, n); await wait(ms) }
-  c.remove()
+  return c
+}
+const fadeOut = (el, ms) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).finished
+
+// He leaps between his spot on the panel and the photo (dir 1: in, -1: out).
+function leap(me, ir, dir) {
+  dispatchEvent(new Event('pixel:jump'))
+  const [dx, dy] = offsetTo(me.getBoundingClientRect(), ir)
+  const keys = [
+    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 110}px) scale(0.9)`, opacity: 1, offset: 0.45 },
+    { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
+  ]
+  return me.animate(dir > 0 ? keys : keys.reverse().map((k, i) => ({ ...k, offset: [0, 0.55, 1][i] })),
+    { duration: 620, easing: 'cubic-bezier(.4,0,.6,1)', fill: dir > 0 ? 'forwards' : 'none' }).finished
 }
 
 async function fade(mode) {
@@ -94,13 +118,14 @@ async function fade(mode) {
   switchTo(mode)
   scrollTo(0, 0)
   await until(mode === 'folder' ? '.stage' : '.flat')
-  await veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).finished
+  await fadeOut(veil, 250)
   veil.remove()
 }
 
 async function toFolder() {
-  const load = import('./book/Book.jsx') // starts downloading now, ready by the time the panel fills
-  if (scrollY > 2) { // the hero is where it starts: glide back up to it first
+  const root = document.documentElement
+  const load = import('./book/Book.jsx') // downloads now; ready by the time the panel fills
+  if (scrollY > 2) { // it starts from the hero: glide back up to it first
     scrollTo({ top: 0, behavior: 'smooth' })
     const t = performance.now()
     while (scrollY > 2 && performance.now() - t < 1200) await frame()
@@ -108,89 +133,118 @@ async function toFolder() {
   }
   const art = document.querySelector('.f-hero-art'), img = art.querySelector(':scope > img')
   const me = document.querySelector('.pixel-me canvas')
-  const ir = img.getBoundingClientRect()
+  const ir = img.getBoundingClientRect(), from = panelBox(art)
 
-  // He leaps from the panel's edge onto the photo, shrinking into it...
-  if (me?.offsetWidth) {
-    dispatchEvent(new Event('pixel:jump'))
-    const m = me.getBoundingClientRect(), [dx, dy] = offsetTo(m, ir)
-    await me.animate([
-      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 110}px) scale(0.9)`, opacity: 1, offset: 0.45 },
-      { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
-    ], { duration: 620, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).finished
-  }
-  // ...and they merge: the photo turns to pixels like him, then sharpens back into the real one.
-  const from = panelBox(art)
+  // He leaps onto the photo and merges with it: pixel art, sharpening back into the photo.
+  if (me?.offsetWidth) await leap(me, ir, 1)
   const panel = add('div', 'portal-panel')
-  panel.style.clipPath = clipTo(from, ROUND)
+  panel.style.clipPath = clipTo(from)
   const pic = photo(ir)
-  document.documentElement.classList.add('portal-hide') // the real hero art hides under its copy (flat.css)
-  await pixels(pic.wrap, img, [9, 14, 22, 36, 60])
+  root.classList.add('portal-hide') // the real hero art hides under its copy (flat.css)
+  const pix = await pixels(pic.inner, img, [8, 11, 15, 20, 27, 36, 48, 64])
+  if (pix) await fadeOut(pix, 180)
+  pix?.remove()
 
-  // One morph: the panel fills the screen while the photo drifts toward the middle, the folder
-  // swaps in underneath, and the photo carries on onto the cover, becoming the taped polaroid.
-  const mid = toward(ir, 0.4)
-  const grow = panel.animate([{ clipPath: clipTo(from, ROUND) }, { clipPath: FULL }], { duration: 640, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' }).finished
-  await Promise.all([grow, pic.wrap.animate([asCutout(ir), asCutout(mid)], { duration: 640, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' }).finished])
+  // One morph. Leg 1: the panel fills the screen as the photo speeds toward the middle; the folder
+  // swaps in underneath meanwhile. Leg 2: the photo slows onto the cover, becoming the polaroid.
+  const mid = toward(ir, 0.45)
+  const grow = panel.animate([{ clipPath: clipTo(from) }, { clipPath: FULL }], { duration: 700, easing: SMOOTH, fill: 'forwards' }).finished
+  const drift = pic.wrap.animate([{ transform: 'none' }, { transform: at(ir, mid) }], { duration: 950, easing: IN, fill: 'forwards' }).finished
+  await grow
   await load
   switchTo('folder')
   const to = (await until('.cover .photo')) && polaroid()
+  root.classList.add('portal-hide') // keeps the cover's own polaroid hidden under the copy (index.css)
+  await drift
   if (to) {
-    pic.shot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 560, easing: 'ease-in-out', fill: 'forwards' })
-    await pic.wrap.animate([asCutout(mid), asPolaroid(to)], { duration: 760, easing: 'cubic-bezier(.1,.5,.3,1)', fill: 'forwards' }).finished
+    const o = { duration: 820, easing: OUT, fill: 'forwards' }
+    pic.frame.animate([{ opacity: 0 }, { opacity: 1 }], o)
+    pic.inner.animate([{ transform: 'none' }, { transform: framed(to) }], o)
+    pic.shot.animate([{ opacity: 0 }, { opacity: 1 }], o)
+    const land = pic.wrap.animate([{ transform: at(ir, mid) }, { transform: at(ir, to, TILT) }], o).finished
+    await wait(420) // the board fades in under the photo as it slows down
+    await Promise.all([land, fadeOut(panel, 520)])
+  } else {
+    await fadeOut(panel, 520)
   }
-  await panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'ease-out', fill: 'forwards' }).finished
-  await pic.wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished
+  root.classList.remove('portal-hide')
+  await fadeOut(pic.wrap, 160)
   panel.remove(); pic.wrap.remove()
+}
+
+// The file closes (if it's open) so the morph starts from the cover.
+async function closeFile() {
+  if (polaroid() || !document.querySelector('.cover .photo')) return
+  const t = performance.now()
+  let asked = 0
+  while (!polaroid() && performance.now() - t < 5000) {
+    // Ask again now and then: a page turn in progress makes the folder ignore it.
+    if (performance.now() - asked > 400) { dispatchEvent(new Event('book:close')); asked = performance.now() }
+    await wait(60)
+  }
+  await wait(120) // let the closing settle
 }
 
 async function toClassic() {
   const root = document.documentElement
+  delete root.dataset.portal // the folder's own close runs on clicks it may need; locked again below
+  await closeFile()
+  root.dataset.portal = 'on'
   const from = polaroid()
   const panel = add('div', 'portal-panel')
+  panel.style.opacity = '0'
   const pic = from && photo(from)
-  if (pic) { Object.assign(pic.wrap.style, asPolaroid(from)); pic.shot.style.opacity = '1' }
-  root.classList.add('portal-hide')
-  // The dark fills in behind the polaroid, which lifts off the cover.
-  if (pic) pic.wrap.animate([{ scale: 1, boxShadow: '0 0 0 rgb(0 0 0 / 0)' }, { scale: 1.06, boxShadow: '0 30px 60px -20px rgb(0 0 0 / 0.6)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' })
-  await panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished
+  if (pic) {
+    pic.wrap.style.transform = `rotate(${TILT}deg)`
+    pic.frame.style.opacity = '1'
+    pic.inner.style.transform = framed(from)
+    pic.shot.style.opacity = '1'
+  }
+  root.classList.add('portal-hide') // the cover's polaroid hides under the copy (index.css)
+
+  // Leg 1: the dark fills in as the polaroid lifts off and speeds toward the middle, losing its frame.
+  const mid = from && toward(from, 0.45)
+  const o1 = { duration: 950, easing: IN, fill: 'forwards' }
+  const drift = pic
+    ? (pic.frame.animate([{ opacity: 1 }, { opacity: 0 }], o1),
+      pic.inner.animate([{ transform: framed(from) }, { transform: 'none' }], o1),
+      pic.wrap.animate([{ transform: `rotate(${TILT}deg)` }, { transform: at(from, mid) }], o1).finished)
+    : Promise.resolve()
+  await panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 560, easing: 'ease-in', fill: 'forwards' }).finished
 
   root.classList.add('portal-in') // the hero waits (flat.css) until it's been put back together
   switchTo('classic')
-  scrollTo(0, 0)
   const art = await until('.f-hero-art')
+  scrollTo(0, 0) // after mount: Flat scrolls to the hash's section when it mounts
   const img = art.querySelector(':scope > img')
   const to = panelBox(art), ir = img.getBoundingClientRect()
-  // The dark shrinks back into the hero panel while the photo morphs back into its place.
-  const shrink = panel.animate([{ clipPath: FULL }, { clipPath: clipTo(to, ROUND) }], { duration: 820, easing: EASE, fill: 'forwards' }).finished
-  const settle = pic
-    ? (pic.shot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-in', fill: 'forwards' }),
-      pic.wrap.animate([{ ...asPolaroid(from), scale: 1.06 }, { ...asCutout(ir), scale: 1 }], { duration: 900, easing: EASE, fill: 'forwards' }).finished)
+  await drift
+
+  // Leg 2: the dark shrinks back into the hero panel as the photo slows into its place.
+  const o2 = { duration: 820, easing: OUT, fill: 'forwards' }
+  const shrink = panel.animate([{ clipPath: FULL }, { clipPath: clipTo(to) }], o2).finished
+  const land = pic
+    ? (pic.shot.animate([{ opacity: 1 }, { opacity: 0 }], o2), pic.wrap.animate([{ transform: at(from, mid) }, { transform: at(from, ir) }], o2).finished)
     : Promise.resolve()
-  await Promise.all([shrink, settle])
-  // The photo breaks into pixels and he leaps back out of it to his spot.
-  if (pic) await pixels(pic.wrap, img, [60, 36, 22, 14], 60)
-  root.classList.remove('portal-hide')
-  await frame()
-  panel.remove(); pic?.wrap.remove()
+  await Promise.all([shrink, land])
+
+  // The photo turns to pixels, he leaps back out of it, and it sharpens behind him.
+  const pix = pic && await pixels(pic.inner, img, [64, 48, 36, 27, 20, 15, 11, 8])
+  root.classList.remove('portal-hide', 'portal-in') // the name and lines play their entrance now
   const me = document.querySelector('.pixel-me canvas')
-  root.classList.remove('portal-in') // the name and lines play their entrance now
-  if (me?.offsetWidth) {
-    dispatchEvent(new Event('pixel:jump'))
-    const [dx, dy] = offsetTo(me.getBoundingClientRect(), ir)
-    await me.animate([
-      { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
-      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 110}px) scale(0.9)`, opacity: 1, offset: 0.55 },
-      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-    ], { duration: 620, easing: 'cubic-bezier(.4,0,.6,1)' }).finished
-  }
+  const out = me?.offsetWidth ? leap(me, ir, -1) : Promise.resolve()
+  await wait(200)
+  await Promise.all([out, pic ? fadeOut(pic.wrap, 360) : null, fadeOut(panel, 120)])
+  pix?.remove(); panel.remove(); pic?.wrap.remove()
 }
 
 // The version switch, the "Take it apart in 3D" button and the footer link call this.
+let busy = false // one switch at a time (the click lock lifts while the file closes)
+
 export async function leave(mode) {
   const root = document.documentElement
-  if (root.dataset.portal) return
+  if (busy) return
+  busy = true
   root.dataset.portal = 'on' // ignores clicks while it plays
   try {
     if (still()) await fade(mode)
@@ -200,5 +254,6 @@ export async function leave(mode) {
     delete root.dataset.portal
     root.classList.remove('portal-in', 'portal-hide')
     document.querySelectorAll('.portal-panel, .portal-photo, .portal-veil').forEach((e) => e.remove())
+    busy = false
   }
 }

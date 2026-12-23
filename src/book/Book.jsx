@@ -478,6 +478,9 @@ export default function Book() {
     addEventListener('pointerdown', onPickDown, true)
     addEventListener('click', onPickClick, true)
     addEventListener('guide:dance', onDance)
+    // The Classic switch closes the file first, then morphs back from the cover (src/portal.js).
+    const onCloseFile = () => closeFile()
+    addEventListener('book:close', onCloseFile)
     addEventListener('pointerdown', onPointer)
     addEventListener('keydown', onKey)
     // Not passive: a passive listener runs after Chrome has already scrolled, so the notch that
@@ -490,6 +493,7 @@ export default function Book() {
     return () => {
       removeEventListener('pointerdown', onPointer)
       removeEventListener('guide:dance', onDance)
+      removeEventListener('book:close', onCloseFile)
       removeEventListener('guide:present', onPresent)
       removeEventListener('room:part', onPart)
       removeEventListener('guide:pick', onPick)
