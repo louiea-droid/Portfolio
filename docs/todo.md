@@ -7,7 +7,7 @@ Saved 2026-12-21. Most of these can now be done from the admin (/admin/) once it
 1. **Real work images:** graphic posters, photos for the reel, renders and Blender animations. This is still the biggest gap, and they can be uploaded from the admin.
 2. **LinkedIn and résumé PDF links:** both can be added under Profile in the admin.
 3. **Your own domain, verified in Resend.** Until then, contact emails only reach the Resend account's own email. The inbox works either way.
-4. **Confirm the FLOSR description and the "Independent" label**, which were written from guesses.
+4. **Confirm the FLOSR description**, which was written from a guess.
 5. **One or two real quotes** from the church or clients.
 
 ## Nice to have

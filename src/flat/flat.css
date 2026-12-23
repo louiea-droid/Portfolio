@@ -2,6 +2,7 @@
    the logo drawing itself, pixel Louie, a tool ticker, and screens settling in as you scroll. */
 
 body:has(.flat) { height: auto; overflow: auto; background: var(--paper); }
+body:has(.f-pop[open]) { overflow: hidden; }
 html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 
 .flat {
@@ -182,9 +183,36 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 @keyframes settle { from { opacity: 0.2; transform: perspective(1200px) rotateX(14deg) translateY(60px) scale(0.94); } }
 @keyframes rise-in { from { opacity: 0; translate: 0 32px; } }
 
-.f-more summary { cursor: pointer; font-weight: 500; color: var(--brand-strong); width: max-content; }
-.f-more[open] summary { margin-bottom: 10px; }
-.f-features { margin: 0 0 12px; padding-left: 1.1em; display: grid; gap: 4px; }
+/* Project actions: the pop-up button and the live link, on one row */
+.f-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 6px; }
+.f-btn.f-small { min-height: 38px; padding: 0 16px; font-size: 0.9375rem; }
+
+/* Stack and features pop-up */
+.f-pop {
+  width: min(560px, calc(100vw - 32px)); max-height: min(640px, calc(100dvh - 48px)); padding: 0;
+  border: 1px solid var(--line); border-radius: 20px; background: #fff; color: var(--ink);
+  box-shadow: 0 40px 80px -24px rgb(20 25 36 / 0.45); overflow: auto; overscroll-behavior: contain;
+}
+.f-pop[open] { display: grid; grid-template-rows: auto 1fr auto; animation: pop-in 0.28s var(--ease); }
+.f-pop::backdrop { background: rgb(20 25 36 / 0.45); backdrop-filter: blur(4px); animation: fade 0.2s; }
+.f-pop-head {
+  position: sticky; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding: 22px 24px 18px; background: radial-gradient(80% 140% at 100% 0%, rgb(139 156 255 / 0.35), transparent 60%), var(--ink); color: var(--paper);
+}
+.f-pop-head .f-kind { color: rgb(236 238 243 / 0.7); margin-bottom: 6px; }
+.flat .f-pop-head h3 { font: 700 1.875rem/1.05 var(--display); letter-spacing: -0.03em; }
+.f-pop-close {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid rgb(236 238 243 / 0.3); background: none; color: var(--paper); font-size: 1rem; cursor: pointer;
+}
+.f-pop-close:hover { background: rgb(236 238 243 / 0.12); }
+.f-pop-body { display: grid; gap: 12px; padding: 22px 24px; align-content: start; }
+.f-pop-body h4 { margin: 6px 0 0; font: 600 0.9375rem/1.3 var(--body); color: var(--muted); }
+.f-pop-foot { padding: 16px 24px 20px; border-top: 1px solid var(--line); }
+@keyframes pop-in { from { opacity: 0; translate: 0 16px; scale: 0.97; } }
+@keyframes fade { from { opacity: 0; } }
+
+.f-features { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
 .f-features li::marker { color: var(--brand-strong); }
 .f-stack { margin: 0; display: grid; gap: 4px; font-size: 0.9375rem; }
 .f-stack div { display: grid; grid-template-columns: 9em 1fr; gap: 12px; }
@@ -288,6 +316,78 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 @media (prefers-reduced-motion: reduce) {
   html:has(.flat) { scroll-behavior: auto; }
   .flat *, .flat *::before, .flat *::after { animation: none !important; transition: none !important; }
+  .f-pop::backdrop { animation: none; }
   .f-ticker-track { flex-wrap: wrap; width: auto; mask-image: none; }
   .f-ticker-track ul:last-child, .f-ticker-btn { display: none; }
+}
+
+/* ---------- Colour: each craft has its own muted colour, like the folder's pages ---------- */
+.flat {
+  --c-web: #8b9cff;   --t-web: #e3e7ff;  --d-web: #3f4fc4;
+  --c-app: #e7a0b4;   --t-app: #f7e2e9;  --d-app: #a8466a;
+  --c-sage: #8fbfa6;  --t-sage: #dcebe3; --d-sage: #2f7a58;
+  --c-warm: var(--warm); --t-warm: #f8e6d3; --d-warm: #9a5a1f;
+}
+.flat ::selection { background: var(--c-web); color: var(--ink); }
+
+/* Hero: soft colour glows behind the name and the photo */
+.f-hero { position: relative; isolation: isolate; }
+.f-hero::before {
+  content: ''; position: absolute; inset: -40px -10vw 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(38% 46% at 12% 30%, rgb(139 156 255 / 0.26), transparent 70%),
+    radial-gradient(30% 40% at 58% 78%, rgb(231 160 180 / 0.22), transparent 70%),
+    radial-gradient(34% 44% at 92% 18%, rgb(242 184 128 / 0.3), transparent 70%);
+  filter: blur(10px); animation: drift 18s ease-in-out infinite alternate;
+}
+@keyframes drift { to { translate: 2% 3%; scale: 1.05; } }
+.f-role { background: linear-gradient(90deg, var(--d-web), var(--d-app) 55%, var(--d-warm)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Reading progress and ticker dots in the craft colours */
+.f-progress { background: linear-gradient(90deg, var(--c-web), var(--c-app), var(--c-warm)); height: 3px; }
+.f-ticker { background: linear-gradient(90deg, var(--t-web), var(--t-app) 35%, var(--t-sage) 70%, var(--t-warm)); }
+.f-ticker-btn { background: rgb(255 255 255 / 0.55); }
+.f-ticker-track li:nth-child(4n + 2)::after { background: var(--c-app); }
+.f-ticker-track li:nth-child(4n + 3)::after { background: var(--c-sage); }
+.f-ticker-track li:nth-child(4n + 4)::after { background: var(--c-warm); }
+
+/* Web: a periwinkle wash; each project type has its own colour */
+.f-web { background-image: radial-gradient(28% 380px at 22% 14%, rgb(139 156 255 / 0.18), transparent 100%); }
+.k-website { --k: var(--c-web); --kt: var(--t-web); --kd: var(--d-web); }
+.k-webapp { --k: var(--c-sage); --kt: var(--t-sage); --kd: var(--d-sage); }
+.k-app { --k: var(--c-app); --kt: var(--t-app); --kd: var(--d-app); }
+.f-tag { display: inline-block; margin-right: 10px; padding: 3px 10px; border-radius: 999px; background: var(--kt); color: var(--kd); font-size: 0.8125rem; font-weight: 600; }
+.f-project .f-window { box-shadow: 0 1px 2px rgb(20 25 36 / 0.06), 0 24px 48px -20px color-mix(in srgb, var(--k) 70%, transparent); }
+.f-project .f-window-bar { background: var(--kt); }
+.f-phones { background: radial-gradient(70% 70% at 50% 100%, color-mix(in srgb, var(--k) 45%, transparent), transparent 70%), var(--ink); }
+.f-card-top { background: radial-gradient(90% 140% at 100% 0%, color-mix(in srgb, var(--k) 60%, transparent), transparent 65%), var(--ink); }
+.f-project-text .f-links a, .f-compact .f-links a { color: var(--kd); }
+
+/* 3D band: apricot accents and a faint blueprint grid */
+/* The interactive dot grid (Field.jsx) spans the full band, behind the text */
+.f-dark { position: relative; isolation: isolate; }
+.f-field { position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; translate: -50% 0; height: 100%; z-index: -1; pointer-events: none; }
+.f-dark .f-head h2 { color: var(--warm); }
+.f-room { border-color: rgb(242 184 128 / 0.35); background: linear-gradient(160deg, rgb(242 184 128 / 0.12), rgb(255 255 255 / 0.03)); }
+.f-room ol li::marker { color: var(--warm); }
+
+/* Graphic (rose) and photo (sage) panels */
+.f-duo { gap: 20px; padding: var(--pad) var(--gutter) 0; }
+.f-duo .f-section { padding: clamp(28px, 4vw, 48px); border-radius: 24px; }
+.f-duo .f-section + .f-section { border-left: 0; }
+.f-rose { background: linear-gradient(160deg, var(--t-app), #fbf1f4); }
+.f-sage { background: linear-gradient(160deg, var(--t-sage), #f1f7f3); }
+.f-rose .f-head h2 { color: var(--d-app); }
+.f-sage .f-head h2 { color: var(--d-sage); }
+
+/* About: timeline dots cycle through the colours */
+.f-timeline li:nth-child(4n + 2)::before { background: var(--d-app); }
+.f-timeline li:nth-child(4n + 3)::before { background: var(--d-sage); }
+.f-timeline li:nth-child(4n + 4)::before { background: var(--d-warm); }
+.f-soft { --band: #e6e8f1; background-image: radial-gradient(26% 340px at 72% 78%, rgb(242 184 128 / 0.22), transparent 100%), radial-gradient(24% 300px at 24% 20%, rgb(139 156 255 / 0.16), transparent 100%); }
+.flat .contact { border-top: 4px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(90deg, var(--c-web), var(--c-app), var(--c-warm)) border-box; }
+
+@media (max-width: 720px) {
+  .f-duo { padding-inline: 16px; }
+  .f-duo .f-section + .f-section { border-top: 0; }
 }

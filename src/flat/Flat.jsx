@@ -1,11 +1,12 @@
 // The regular 2D site: a nav bar and sections you scroll. Section ids are the folder's page ids,
 // so #web or #work/<id> lands in the same place in either version.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { profile, chapters, projects, models3d, experience, tools, about, reel } from '../content.js'
 import { Contact } from '../work.jsx'
 import { switchTo } from '../mode.js'
 import Logo from './Logo.jsx'
 import Pixel from './Pixel.jsx'
+import Field from './Field.jsx'
 import './flat.css'
 
 const RESUME = '/resume.pdf'
@@ -42,21 +43,42 @@ const Links = ({ p }) => p.links?.length > 0 && (
   <p className="f-links">{p.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer">{l.label}<span className="sr-only">: {p.name} (opens in a new tab)</span></a>)}</p>
 )
 
-// Stack and features fold away so the list stays scannable.
-const More = ({ p }) => (p.stack?.length > 0 || p.features?.length > 0) && (
-  <details className="f-more">
-    <summary>Stack and features</summary>
-    {p.features?.length > 0 && <ul className="f-features">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>}
-    {p.stack?.length > 0 && <dl className="f-stack">{p.stack.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
-  </details>
-)
+// Stack and features open in a pop-up (native <dialog>: traps focus, Esc closes), so the page never shifts.
+function More({ p }) {
+  const box = useRef(null)
+  if (!p.stack?.length && !p.features?.length) return null
+  const close = () => box.current.close()
+  return (
+    <>
+      <button type="button" className="f-btn f-small" aria-haspopup="dialog" onClick={() => box.current.showModal()}>
+        Stack and features<span className="sr-only">: {p.name}</span>
+      </button>
+      <dialog className="f-pop" ref={box} aria-labelledby={`pop-${p.id}`} onClick={(e) => { if (e.target === box.current) close() }}>
+        <header className="f-pop-head">
+          <div>
+            <p className="f-kind">{KIND[p.kind]}, {p.year}</p>
+            <h3 id={`pop-${p.id}`}>{p.name}</h3>
+          </div>
+          <button type="button" className="f-pop-close" onClick={close} aria-label="Close">✕</button>
+        </header>
+        <div className="f-pop-body">
+          {p.features?.length > 0 && <><h4>What it does</h4><ul className="f-features">{p.features.map((f) => <li key={f}>{f}</li>)}</ul></>}
+          {p.stack?.length > 0 && <><h4>What it runs on</h4><dl className="f-stack">{p.stack.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>}
+        </div>
+        {p.links?.length > 0 && <footer className="f-pop-foot"><Links p={p} /></footer>}
+      </dialog>
+    </>
+  )
+}
+
+const Actions = ({ p }) => <div className="f-row"><More p={p} /><Links p={p} /></div>
 
 // A web project with screenshots: shown in a browser window (phones for apps).
 function Featured({ p }) {
   const shots = shotsOf(p)
   const host = p.links?.[0] ? new URL(p.links[0].url).host : p.name.toLowerCase()
   return (
-    <article className={`f-project${p.kind === 'app' ? ' is-app' : ''}`} id={`work/${p.id}`}>
+    <article className={`f-project k-${p.kind}${p.kind === 'app' ? ' is-app' : ''}`} id={`work/${p.id}`}>
       {p.kind === 'app'
         ? <div className="f-phones">{shots.slice(0, 2).map((s) => <img key={s.src} src={s.src} alt={s.alt ?? ''} loading="lazy" decoding="async" />)}</div>
         : (
@@ -66,12 +88,11 @@ function Featured({ p }) {
           </div>
         )}
       <div className="f-project-text">
-        <p className="f-kind">{KIND[p.kind]}, {p.year}</p>
+        <p className="f-kind"><span className="f-tag">{KIND[p.kind]}</span>{p.year}</p>
         <h3>{p.name}</h3>
         <p className="f-title">{p.title}</p>
         <p>{p.details}</p>
-        <More p={p} />
-        <Links p={p} />
+        <Actions p={p} />
       </div>
     </article>
   )
@@ -80,13 +101,12 @@ function Featured({ p }) {
 // A web project without screenshots yet: a title card instead of an empty box.
 function Compact({ p }) {
   return (
-    <article className="f-compact" id={`work/${p.id}`}>
+    <article className={`f-compact k-${p.kind}`} id={`work/${p.id}`}>
       <div className="f-card-top"><span>{KIND[p.kind]}</span><strong>{p.name}</strong></div>
       <div className="f-compact-text">
         <p className="f-title">{p.title}, {p.year}</p>
         <p>{p.details}</p>
-        <More p={p} />
-        <Links p={p} />
+        <Actions p={p} />
       </div>
     </article>
   )
@@ -182,13 +202,14 @@ export default function Flat() {
 
         <Ticker />
 
-        <section id="web" className="f-section">
+        <section id="web" className="f-section f-web">
           <Head id="web" lede="Websites, web apps and an Android app, with what each one does and runs on." />
           <div className="f-featured">{web.filter((p) => shotsOf(p).length).map((p) => <Featured key={p.id} p={p} />)}</div>
           <div className="f-compacts">{web.filter((p) => !shotsOf(p).length).map((p) => <Compact key={p.id} p={p} />)}</div>
         </section>
 
         <section id="model" className="f-section f-dark">
+          <Field />
           <Head id="model" />
           <div className="f-grid">
             {inChapter('model').map((p) => <Work key={p.id} p={p} />)}
@@ -205,11 +226,11 @@ export default function Flat() {
         </section>
 
         <div className="f-duo">
-          <section id="graphic" className="f-section">
+          <section id="graphic" className="f-section f-rose">
             <Head id="graphic" />
             {inChapter('graphic').map((p) => <Work key={p.id} p={p} />)}
           </section>
-          <section id="image" className="f-section">
+          <section id="image" className="f-section f-sage">
             <Head id="image" />
             {inChapter('image').map((p) => <Work key={p.id} p={p} />)}
             {reel.photos.length > 0 && <div className="f-shots">{reel.photos.map((s) => <img key={s.src} src={s.src} alt={s.alt ?? ''} loading="lazy" decoding="async" />)}</div>}
