@@ -138,12 +138,7 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 .f-ticker-track ul { display: flex; list-style: none; margin: 0; padding: 0; flex: none; }
 .f-ticker-track li { padding: 16px 22px; font: 600 1.0625rem/1 var(--display); color: var(--ink); white-space: nowrap; }
 .f-ticker-track li::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 44px; border-radius: 50%; background: var(--brand); vertical-align: middle; translate: 0 -2px; }
-.f-ticker:hover .f-ticker-track, .f-ticker.paused .f-ticker-track { animation-play-state: paused; }
-.f-ticker-btn {
-  flex: none; position: relative; z-index: 1; align-self: stretch; padding: 0 16px; border: 0; border-left: 1px solid var(--line);
-  background: var(--surface); color: var(--muted); font-size: 0.875rem; font-weight: 500; cursor: pointer;
-}
-.f-ticker-btn:hover { color: var(--ink); }
+.f-ticker:hover .f-ticker-track { animation-play-state: paused; }
 .f-ticker { overflow: hidden; }
 @keyframes ticker { to { translate: -50% 0; } }
 
@@ -341,7 +336,7 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
   .f-pop::backdrop { animation: none; }
   .f-ticker-track { flex-wrap: wrap; width: auto; }
   .f-ticker-view { mask-image: none; }
-  .f-ticker-track ul:last-child, .f-ticker-btn { display: none; }
+  .f-ticker-track ul:last-child { display: none; }
 }
 
 /* ---------- Colour: each craft has its own muted colour, like the folder's pages ---------- */
@@ -369,7 +364,6 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 /* Reading progress and ticker dots in the craft colours */
 .f-progress { background: linear-gradient(90deg, var(--c-web), var(--c-app), var(--c-warm)); height: 3px; }
 .f-ticker { background: linear-gradient(90deg, var(--t-web), var(--t-app) 35%, var(--t-sage) 70%, var(--t-warm)); }
-.f-ticker-btn { background: rgb(255 255 255 / 0.55); }
 .f-ticker-track li:nth-child(4n + 2)::after { background: var(--c-app); }
 .f-ticker-track li:nth-child(4n + 3)::after { background: var(--c-sage); }
 .f-ticker-track li:nth-child(4n + 4)::after { background: var(--c-warm); }

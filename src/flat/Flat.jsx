@@ -136,16 +136,13 @@ function Work({ p }) {
   )
 }
 
+// Pauses while hovered (or held on a phone); still under reduced motion (flat.css).
 function Ticker() {
-  const [paused, setPaused] = useState(false)
   const row = (hidden) => <ul aria-hidden={hidden || undefined}>{allTools.map((t) => <li key={t}>{t}</li>)}</ul>
   return (
-    <div className={`f-ticker${paused ? ' paused' : ''}`}>
+    <div className="f-ticker">
       <p className="sr-only">Tools I use: {allTools.join(', ')}</p>
       <div className="f-ticker-view"><div className="f-ticker-track" aria-hidden="true">{row(true)}{row(true)}</div></div>
-      <button type="button" className="f-ticker-btn" aria-pressed={paused} onClick={() => setPaused(!paused)}>
-        {paused ? 'Play' : 'Pause'}<span className="sr-only"> the moving list of tools</span>
-      </button>
     </div>
   )
 }
