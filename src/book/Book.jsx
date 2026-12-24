@@ -97,7 +97,7 @@ export default function Book() {
   const narrow = () => matchMedia('(max-width: 720px)').matches
   // Back/Forward during a page change is ignored (busy); once it ends, follow the address bar.
   const resync = (page) => { if (fromHash(location.hash).page !== page) dispatchEvent(new Event('hashchange')) }
-  // His waiting spot on the graphic page: the right edge, facing the canvas, box on his left.
+  // His waiting spot on the graphic and web pages: the right edge, facing the canvas, box on his left.
   const sideSpot = () => ({ x: innerWidth - guideApi.current.el.offsetWidth * 0.8, y: 0, flip: true })
   const toSide = async () => {
     if (narrow()) return true
@@ -113,9 +113,9 @@ export default function Book() {
     const to = besideArt(r, { w: g.el.offsetWidth, h: g.el.offsetHeight }, innerWidth, innerHeight, Math.min(360, innerWidth * 0.4))
     return walkGuide(to, to.x > r.left)
   }
-  // Where he waits once a page is open: by the posters (graphic); elsewhere his corner, where he
-  // stays out of the content (the web page's list and panel fill the middle).
-  const settle = (page) => (PAGES[page] === 'graphic' ? toSide() : true)
+  // Where he waits once a page is open: the right edge on the graphic page (by the posters) and the
+  // web page (his box would cover the project list in the corner); elsewhere his corner.
+  const settle = (page) => (PAGES[page] === 'graphic' || PAGES[page] === 'web' ? toSide() : true)
 
   // The photo page: he takes out a camera, raises it, a flash, and the camera flies onto the
   // page and becomes the big one there, whose screen then powers on (sheet data-cam off → on).
@@ -465,7 +465,7 @@ export default function Book() {
       if (here === 'web') { dispatchEvent(new Event('guide:tuck')); return g.player.point() }
       const p = projects.find((x) => x.id === d.id)
       setSpot({ info: true, tag: `Louie, about ${d.label}`, text: `${p.title}, ${p.year}. ${p.details ?? p.summary}${p.role ? ` My role: ${p.role}.` : ''}` })
-      // On the web page he talks from his corner; on the graphic page he walks to the artwork.
+      // On the graphic page he walks to the artwork.
       const rect = here === 'graphic' && d.rect
       if (narrow() || !rect) return g.player.point()
       setTalking(false)

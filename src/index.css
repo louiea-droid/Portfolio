@@ -289,6 +289,12 @@ html.picking, html.picking * { cursor: crosshair !important; }
 .bubble { font-variant-ligatures: none; } /* the pixel font's "fi" ligature reads as "A" */
 .bubble b { display: block; font-weight: 500; color: var(--brand); font-size: 13px; margin-bottom: 4px; }
 .choices { display: flex; gap: 18px; margin-top: 10px; }
+/* Phones: Louie stays in his corner, so his box takes the rest of the width instead of a tall narrow column */
+@media (max-width: 720px) {
+  .bubble { width: min(360px, calc(100vw - 108px)); padding: 12px 14px 14px; font-size: 15px; }
+  .choices { gap: 14px; }
+  .choices button { white-space: nowrap; font-size: 14px; }
+}
 .choices[hidden] { display: none; }
 .choices button {
   position: relative; background: none; border: 0; padding: 0 0 0 16px; cursor: pointer;

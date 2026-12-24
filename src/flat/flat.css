@@ -316,12 +316,13 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
   .flat .f-nav ul a[aria-current] { box-shadow: inset 2px 0 0 var(--ink); padding-left: 12px; }
   .f-hero { grid-template-columns: 1fr; gap: 0; padding-top: 24px; }
   .f-hero h1 { font-size: clamp(2.75rem, 14vw, 3.75rem); }
+  /* Phones: one full-width panel; the photo on its right half, Louie standing on its floor at the left */
   .f-hero-art { order: -1; min-height: 0; justify-content: flex-end; }
-  .f-hero-art::before { inset: 30% 0 0 30%; }
-  .f-hero-art > img { width: 52%; margin-right: 8%; }
-  .pixel { left: 2%; top: auto; bottom: 0; translate: 0 0; }
+  .f-hero-art::before { inset: 24% 0 0; border-radius: 24px; }
+  .f-hero-art > img { width: 56%; margin-right: 4%; }
+  .pixel { left: 14px; top: auto; bottom: 8px; translate: 0 0; }
   .pixel-me canvas { width: 75px; height: 90px; }
-  .pixel-say { left: 0; max-width: 150px; }
+  .pixel-say { left: 6px; max-width: min(150px, 36vw); }
   .f-project, .f-grid, .f-about, .f-duo { grid-template-columns: 1fr; }
   .f-project:nth-child(even) .f-window, .f-project:nth-child(even) .f-phones { order: 0; }
   .f-duo .f-section + .f-section { border-left: 0; border-top: 1px solid var(--line); }
@@ -423,12 +424,26 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 @media (max-width: 720px) {
   .f-duo { padding-inline: 16px; }
   .f-duo .f-section + .f-section { border-top: 0; }
+  /* Bigger tap targets: footer links and a project's site links */
+  .f-foot ul { gap: 0; }
+  .f-foot ul a, .f-foot-base a { display: inline-block; padding-block: 9px; }
+  .f-links a { padding-block: 8px; }
 }
 
 /* Narrow phones: the LA mark alone, so the nav fits on one line with the version button */
 @media (max-width: 440px) {
   .f-nav .logo-name { display: none; }
   .mode { padding: 0 12px; font-size: 0.875rem; }
+}
+/* 360px phones: tighter, so Résumé stays on the same line; the smallest drop the gamepad icon */
+@media (max-width: 380px) {
+  .f-nav { gap: 6px; padding-inline: 12px; }
+  .f-nav > .f-btn { padding: 0 10px; }
+}
+@media (max-width: 350px) {
+  .f-nav .mode svg { display: none; }
+  .f-nav .mode { padding: 0 9px; }
+  .f-nav .logo-mark { width: 30px; height: 30px; }
 }
 
 /* The version switch (src/portal.js). portal-hide: the real hero art is hidden while its copy flies.

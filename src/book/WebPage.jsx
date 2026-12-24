@@ -12,7 +12,7 @@ function pickedFromHash(projects) {
 
 export default function WebPage({ head, projects, tools, process }) {
   const [id, setPicked] = useState(() => pickedFromHash(projects))
-  // Louie walks over to the panel and says what's in it (Book listens for guide:present).
+  // Louie points at it from the right edge (Book listens for guide:present).
   const setId = (next) => { setPicked(next); dispatchEvent(new CustomEvent('guide:present', { detail: { id: next } })) }
   const p = projects.find((x) => x.id === id)
   const kinds = KINDS.filter(([k]) => projects.some((x) => x.kind === k))
