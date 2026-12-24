@@ -168,7 +168,8 @@ export default function Book() {
   }
 
   async function openFile() {
-    if (busy.current || phase !== 'closed') return
+    // Not while the version switch plays (src/portal.js): it's closing the file to leave.
+    if (busy.current || phase !== 'closed' || document.documentElement.dataset.portal) return
     busy.current = true
     setPhase('opening')
     setTalking(false)
@@ -189,15 +190,23 @@ export default function Book() {
     guideApi.current?.player.wave()
   }
 
-  async function closeFile() {
+  async function closeFile(quick = false) {
     if (busy.current || phase !== 'open') return
     busy.current = true
     setPhase('closing')
     endCam()
     setTalking(false)
     setSpot(null)
-    await home()
-    await playClosing(els(), { reduce: reduce() })
+    if (quick) { // the version switch: he appears in his corner as the page fades instead of walking there
+      const g = guideApi.current
+      walking.current?.cancel()
+      at.current = { x: 0, y: 0 }
+      g.el.removeAttribute('data-flip')
+      g.el.style.translate = '0px 0px'
+      g.player.face(false)
+      g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 })
+    } else await home()
+    await playClosing(els(), { reduce: reduce(), quick })
     history.pushState(null, '', location.pathname + location.search)
     setDelays({})
     setPos({ page: 0, step: 0 })
@@ -479,7 +488,7 @@ export default function Book() {
     addEventListener('click', onPickClick, true)
     addEventListener('guide:dance', onDance)
     // The Classic switch closes the file first, then morphs back from the cover (src/portal.js).
-    const onCloseFile = () => closeFile()
+    const onCloseFile = (e) => closeFile(!!e.detail?.quick)
     addEventListener('book:close', onCloseFile)
     addEventListener('pointerdown', onPointer)
     addEventListener('keydown', onKey)

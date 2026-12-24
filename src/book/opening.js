@@ -149,19 +149,19 @@ export function playOpening({ stage, book, cover, photo, ring, inside, guide }, 
   return done
 }
 
-export async function playClosing({ stage, book, cover, photo, inside, guide }, { reduce }) {
+export async function playClosing({ stage, book, cover, photo, inside, guide }, { reduce, quick = false }) {
   const d = (ms) => (reduce ? 1 : ms)
   const g = guide.el
   await inside.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d(250) }).finished
   inside.style.visibility = 'hidden'
   stage.style.visibility = ''
   book.getAnimations().forEach((a) => a.cancel())
-  await book.animate(camera(book).reverse(), { duration: d(1200), easing: 'cubic-bezier(.55,0,.25,1)' }).finished
+  await book.animate(camera(book).reverse(), { duration: d(quick ? 900 : 1200), easing: 'cubic-bezier(.55,0,.25,1)' }).finished
   cover.getAnimations().forEach((a) => a.cancel())
   cover.animate([{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0)' }], { duration: d(800), easing: 'cubic-bezier(.6,0,.2,1)' })
 
   // He salutes, then walks back into the photo.
-  if (!reduce) await guide.player.salute()
+  if (!reduce && !quick) await guide.player.salute() // the version switch skips it: the visitor is leaving
   const from = g.getBoundingClientRect(), to = inPhoto(photo)
   g.dataset.out = ''
   place(g, to)

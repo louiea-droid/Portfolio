@@ -180,7 +180,7 @@ async function closeFile() {
   let asked = 0
   while (phase() !== 'closed' && performance.now() - t < 6000) {
     // Ask again now and then: a page turn in progress makes the folder ignore it.
-    if (phase() === 'open' && performance.now() - asked > 400) { dispatchEvent(new Event('book:close')); asked = performance.now() }
+    if (phase() === 'open' && performance.now() - asked > 400) { dispatchEvent(new CustomEvent('book:close', { detail: { quick: true } })); asked = performance.now() }
     await wait(60)
   }
   await wait(120) // let the closing settle
@@ -188,9 +188,7 @@ async function closeFile() {
 
 async function toClassic() {
   const root = document.documentElement
-  delete root.dataset.portal // the folder's own close runs on clicks it may need; locked again below
   await closeFile()
-  root.dataset.portal = 'on'
   const from = polaroid()
   const panel = add('div', 'portal-panel')
   panel.style.opacity = '0'
