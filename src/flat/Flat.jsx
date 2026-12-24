@@ -278,7 +278,7 @@ export default function Flat() {
         <div className="f-foot-in">
           <div className="f-foot-me">
             <Logo />
-            <p>{profile.role}</p>
+            <p className="f-foot-pitch">Computer engineer. {profile.pitch}</p>
             <p className="f-foot-where">{profile.location}</p>
           </div>
           <nav aria-label="Footer">

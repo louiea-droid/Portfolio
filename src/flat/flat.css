@@ -282,6 +282,7 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 .f-foot p { margin: 0; }
 .f-foot-me { display: grid; gap: 10px; align-content: start; }
 .f-foot-me .logo { color: var(--paper); margin-bottom: 6px; }
+.f-foot-pitch { max-width: 36ch; line-height: 1.5; }
 .f-foot .logo-mark rect { fill: none; stroke: rgb(236 238 243 / 0.25); stroke-width: 1.5; }
 .f-foot .logo-mark path { animation: none; }
 .f-foot-where::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 9px; border-radius: 50%; background: var(--c-sage, #8fbfa6); vertical-align: middle; translate: 0 -1px; }
