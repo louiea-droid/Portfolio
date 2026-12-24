@@ -32,7 +32,7 @@ const MODEL_BASE = [
   ['text', 'What Louie says about it (optional)', 'area'],
 ]
 export const MODEL = {
-  model: [...MODEL_BASE, ['file', 'Model (.glb)', 'file', '.glb']],
+  model: [...MODEL_BASE, ['file', 'Model (.glb; shrink it first: node scripts/compress-glb.mjs file.glb)', 'file', '.glb']],
   video: [...MODEL_BASE, ['src', 'Video (.mp4, up to 25 MB, or an https link)', 'file', VID], ['poster', 'Still shown before it plays (optional)', 'file', IMG]],
   parts: [
     ...MODEL_BASE,
