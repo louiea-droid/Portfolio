@@ -6,6 +6,7 @@ import { PAGES, ROOM, go, jump, arrival, turnOrder, fromHash, hashFor, createWhe
 import Pages from './Pages.jsx'
 import WorldMap from './Map.jsx'
 import { ModeSwitch } from '../flat/Flat.jsx'
+import Hud from './Hud.jsx'
 import Cover from './Cover.jsx'
 import { createRing } from './ring.js'
 import { playOpening, playClosing, restTransform } from './opening.js'
@@ -534,9 +535,7 @@ export default function Book() {
       <Cover stageRef={stageRef} bookRef={bookRef} coverRef={coverRef} photoRef={photoRef} ringRef={ringRef} onOpen={openFile} hint={phase === 'closed'} />
       <Pages page={page} delays={delays} room={{ model, onModel: pickModel, step: pos.step, active: inRoom && phase === 'open', onStep: (n) => move({ page: ROOM, step: n }) }} sheetRefs={sheets}
         className={inRoom ? 'dark' : ''} />
-      <p data-phase={phase} className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`}>
-        {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
-      </p>
+      <Hud phase={phase} page={page} title={title(page)} className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`} />
       <WorldMap page={page} open={phase === 'open'} />
       {phase !== 'closed' && <div className={`mode-folder${phase === 'open' ? ' beside-map' : ''}`}><ModeSwitch mode="folder" /></div>}
       <div className="cam-flash" ref={flashRef} aria-hidden="true" />

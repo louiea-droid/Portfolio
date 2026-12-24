@@ -145,7 +145,21 @@ button, input, textarea { font: inherit; color: inherit; }
   position: fixed; top: 20px; left: 24px; z-index: 20; margin: 0;
   font: 0.75rem var(--mono); color: rgb(236 238 243 / 0.6); transition: color 0.4s;
 }
-.crumb span { margin-left: 12px; }
+.crumb { display: flex; align-items: center; gap: 10px; font: 500 0.875rem/1 'Pixelify Sans', var(--mono); }
+.crumb:empty { display: none; }
+.hud-lv { white-space: nowrap; padding: 3px 6px; background: var(--warm); color: var(--ink); font-weight: 700; box-shadow: 2px 2px 0 var(--ink); }
+.hud-exp { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 0.75rem; }
+.hud-exp i { width: 72px; height: 8px; border: 2px solid currentColor; background: linear-gradient(90deg, #8fbfa6 calc(var(--exp) * 100%), transparent 0); transition: background 0.6s steps(5); }
+/* Achievement pop-up: slides down from the top like a console notification */
+.hud-toast {
+  position: fixed; top: 16px; left: 50%; z-index: 60; translate: -50% -140%; display: grid; gap: 4px;
+  padding: 10px 16px; background: var(--ink); color: var(--paper); border: 3px solid var(--paper); box-shadow: 4px 4px 0 rgb(0 0 0 / 0.5);
+  font: 500 0.95rem/1.2 'Pixelify Sans', var(--mono); transition: translate 0.35s steps(6); pointer-events: none;
+}
+.hud-toast b { font-size: 0.75rem; color: var(--warm); }
+.hud-toast b::before { content: '★ '; }
+.hud-toast.on { translate: -50% 0; }
+.hud-toast:empty { visibility: hidden; }
 .crumb-ui { color: rgb(20 25 36 / 0.6); }
 
 /* ---------- The map (Map.jsx): a pixel overworld, framed like Louie's dialog box ---------- */
@@ -191,7 +205,8 @@ button, input, textarea { font: inherit; color: inherit; }
   .map-label { padding: 3px 5px; font-size: 10px; }
   .map-label span, .map-hint { display: none; }
   .crumb { max-width: calc(100% - 150px); } /* clear of the Map button */
-  .crumb span { display: none; } /* the map shows where you are */
+  .hud-title, .hud-exp > span { display: none; }
+  .hud-exp i { width: 44px; }
 }
 
 /* ---------- The pixel guide and its dialog box ---------- */

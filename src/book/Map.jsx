@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import { PAGES } from './book.js'
 import { chapters, places } from '../content.js'
 import { M, draw } from '../guide/player.js'
+import { achieve } from './hud.js'
 
 const W = 200, H = 120 // the map's pixel grid
 
@@ -76,7 +77,7 @@ export default function WorldMap({ page, open }) {
   const box = useRef(null)
   const here = PAGES[page]
 
-  const show = () => { box.current.showModal(); box.current.querySelector(`[data-id="${here}"]`)?.focus() }
+  const show = () => { achieve('map'); box.current.showModal(); box.current.querySelector(`[data-id="${here}"]`)?.focus() }
   const go = (id) => {
     box.current.close()
     if (id !== here) location.assign(`#${id}`) // fires hashchange, like a link

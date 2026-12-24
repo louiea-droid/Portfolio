@@ -1,0 +1,48 @@
+// The game's progress: which pages the visitor has seen (the EXP bar) and achievements, each
+// unlocked once per device (localStorage) by something the visitor actually did. No DOM here;
+// Hud.jsx reads it with useSyncExternalStore.
+import { PAGES } from './book.js'
+
+export const ACHIEVEMENTS = {
+  map: 'Cartographer: opened the map',
+  project: 'Curious: opened a project',
+  parts: 'Engineer: took FLOSR apart',
+  explorer: 'Explorer: visited every page',
+}
+
+const KEY = 'achievements'
+const visited = new Set()
+const listeners = new Set()
+let state = { exp: 0, toast: null }
+const queue = []
+let timer = 0
+
+const set = (next) => { state = { ...state, ...next }; listeners.forEach((f) => f()) }
+export const subscribe = (f) => { listeners.add(f); return () => listeners.delete(f) }
+export const snapshot = () => state
+
+function earned() {
+  try { return JSON.parse(localStorage.getItem(KEY)) ?? [] } catch { return [] }
+}
+
+// Shows toasts one at a time, each for a few seconds.
+function next() {
+  if (timer || !queue.length) return
+  set({ toast: queue.shift() })
+  timer = setTimeout(() => { timer = 0; set({ toast: null }); setTimeout(next, 400) }, 3600)
+}
+
+export function achieve(id) {
+  const had = earned()
+  if (!ACHIEVEMENTS[id] || had.includes(id)) return
+  try { localStorage.setItem(KEY, JSON.stringify([...had, id])) } catch { /* private mode: still show it */ }
+  queue.push(ACHIEVEMENTS[id])
+  next()
+}
+
+export function visit(page) {
+  if (visited.has(page)) return
+  visited.add(page)
+  set({ exp: visited.size / PAGES.length })
+  if (visited.size === PAGES.length) achieve('explorer')
+}
