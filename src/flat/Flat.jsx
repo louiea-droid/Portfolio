@@ -262,7 +262,7 @@ export default function Flat() {
               <h3>Experience</h3>
               <ol className="f-timeline">
                 {experience.map((x) => (
-                  <li key={x.title + x.org}><span>{x.years}</span><strong>{x.title}</strong>{x.org}</li>
+                  <li key={x.title + x.org}><span>{x.years.split(' to ')[0]}</span><strong>{x.title}</strong>{x.org}</li>
                 ))}
               </ol>
             </div>

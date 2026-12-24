@@ -142,7 +142,7 @@ function Body({ id, page, room }) {
               <ol className="quests">
                 {experience.map((x) => (
                   <li key={x.title}>
-                    <span className="when">{x.years}</span>
+                    <span className="when">{x.years.split(' to ')[0]}</span>
                     <strong>{x.title}{/now$/.test(x.years) && <em className="ongoing">Ongoing</em>}</strong>
                     <span>{x.org}</span>
                   </li>
