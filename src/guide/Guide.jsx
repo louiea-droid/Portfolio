@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPlayer, draw } from './player.js'
 
-const LABELS = { back: 'Back', next: 'Next', close: 'Close file' }
+const LABELS = { back: 'Back', next: 'Next', close: 'Title screen' }
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const ACTIONS = [['move', 'Move somewhere'], ['wave', 'Wave'], ['dance', 'Dance'], ['hop', 'Jump'], ['pose', 'Strike a pose'],
   ['think', 'Think'], ['salute', 'Salute'], ['point', 'Point'], ['tumble', 'Fall over'], ['sit', 'Sit down']]

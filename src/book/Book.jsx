@@ -535,7 +535,7 @@ export default function Book() {
       <Pages page={page} delays={delays} room={{ model, onModel: pickModel, step: pos.step, active: inRoom && phase === 'open', onStep: (n) => move({ page: ROOM, step: n }) }} sheetRefs={sheets}
         className={inRoom ? 'dark' : ''} />
       <p data-phase={phase} className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`}>
-        C:\ Louie Apolinario \ {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
+        {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
       </p>
       <WorldMap page={page} open={phase === 'open'} />
       {phase !== 'closed' && <div className={`mode-folder${phase === 'open' ? ' beside-map' : ''}`}><ModeSwitch mode="folder" /></div>}

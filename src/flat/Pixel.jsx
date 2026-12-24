@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 
 const LINES = [
   "Hi, I'm Louie!",
-  'Click my photo and I’ll take you into the folder version.',
+  'Click my photo and I’ll take you into the game version.',
   'In there, I walk you through every page myself.',
   'Thanks for stopping by!',
 ]

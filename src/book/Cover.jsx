@@ -38,7 +38,7 @@ export default function Cover({ stageRef, bookRef, coverRef, photoRef, ringRef, 
           </div>
         </div>
       </div>
-      <p className="hint" hidden={!hint}>Press start or Enter. Inside, use the dialog, the arrow keys, scroll or swipe. Esc closes the file.</p>
+      <p className="hint" hidden={!hint}>Press start or Enter. Inside, use the dialog, the arrow keys, scroll or swipe. Esc goes back to this screen.</p>
     </div>
   )
 }

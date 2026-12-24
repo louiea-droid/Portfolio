@@ -1,7 +1,9 @@
-// Which version of the site to show: the classic one-page site (default) or the interactive folder.
-// ?v=classic / ?v=folder in the URL wins, then the visitor's last choice on this device.
-// Old names (2d / 3d) from before the rename still map across.
-const OLD = { '2d': 'classic', '3d': 'folder' }
+// Which version of the site to show: the classic one-page site (default) or the game version
+// (internally still 'folder', from when its cover was a folder).
+// ?v=classic / ?v=game in the URL wins, then the visitor's last choice on this device.
+// Old names (2d / 3d, folder) still map across.
+const OLD = { '2d': 'classic', '3d': 'folder', game: 'folder' }
+const IN_URL = { folder: 'game' }
 const norm = (v) => OLD[v] ?? v
 const MODES = ['classic', 'folder']
 
@@ -21,6 +23,6 @@ export const getMode = () => pickMode(location.search, stored())
 // lands in the same place. The transition (src/portal.js) plays around this.
 export function switchTo(mode) {
   try { localStorage.setItem('view', mode) } catch { /* private mode: the ?v= still works */ }
-  history.replaceState(history.state, '', `?v=${mode}${location.hash}`)
+  history.replaceState(history.state, '', `?v=${IN_URL[mode] ?? mode}${location.hash}`)
   dispatchEvent(new CustomEvent('mode:set', { detail: mode }))
 }

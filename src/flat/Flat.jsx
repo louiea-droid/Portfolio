@@ -22,12 +22,12 @@ const allTools = [...new Set(Object.values(tools).flat())]
 // The two versions of the site, as the switch names and explains them.
 const VERSIONS = [
   ['classic', 'Classic site', 'Classic site: everything on one scrolling page'],
-  ['folder', 'Open the folder', 'Interactive folder: open the file and pixel Louie walks you through it'],
+  ['folder', 'Play the game', 'Game version: press start and pixel Louie walks you through it'],
 ]
 
-// One button that says where it goes: the folder from Classic, the Classic site from the folder.
+// One button that says where it goes: the game from Classic, the Classic site from the game.
 const ICONS = {
-  folder: <path d="M2 4.5h4.5l1.5 2H14v6.5H2z" />,
+  folder: <><path d="M4.5 5h7a3 3 0 0 1 3 3v1.5a2.5 2.5 0 0 1-4.5 1.5L9 10H7l-1 1a2.5 2.5 0 0 1-4.5-1.5V8a3 3 0 0 1 3-3z" /><path d="M5 7v2M4 8h2" /><path d="M11 7.5h.01M10 8.5h.01" /></>,
   classic: <><path d="M3.5 2h9v12h-9z" /><path d="M5.5 5h5M5.5 8h5M5.5 11h3" /></>,
 }
 export function ModeSwitch({ mode }) {
@@ -206,8 +206,8 @@ export default function Flat() {
             </p>
           </div>
           <div className="f-hero-art">
-            <img src={photo.cutout ?? photo.src} alt={`${photo.alt}. Open the interactive folder`} width={photo.width} height={photo.height} fetchPriority="high"
-              role="button" tabIndex={0} title="Open the interactive folder"
+            <img src={photo.cutout ?? photo.src} alt={`${photo.alt}. Play the game version`} width={photo.width} height={photo.height} fetchPriority="high"
+              role="button" tabIndex={0} title="Play the game version"
               onClick={() => leave('folder')}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); leave('folder') } }} />
             <Pixel />
@@ -233,7 +233,7 @@ export default function Flat() {
                 <p className="f-kind">{flosr.subtitle}</p>
                 <ol>{flosr.parts.map((x) => <li key={x.node}>{x.label}</li>)}</ol>
                 <button type="button" className="f-btn f-warm" onClick={() => leave('folder')}>Take it apart in 3D</button>
-                <p className="f-note">Opens the interactive folder version of this site. Open the file and you land on FLOSR.</p>
+                <p className="f-note">Opens the game version of this site. Press start and you land on FLOSR.</p>
               </aside>
             )}
           </div>

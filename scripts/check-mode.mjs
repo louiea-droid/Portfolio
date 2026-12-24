@@ -11,5 +11,6 @@ assert.equal(pickMode('?a=1&v=classic', 'folder'), 'classic')
 assert.equal(pickMode('', 'junk'), 'classic')
 // Old links and saved choices from before the rename still work
 assert.equal(pickMode('?v=3d', null), 'folder')
+assert.equal(pickMode('?v=game', 'classic'), 'folder')
 assert.equal(pickMode('', '2d'), 'classic')
 console.log('mode ok')
