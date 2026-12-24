@@ -441,9 +441,10 @@ export default function Book() {
         setSpot({ tag: 'Louie', text: guide.graphicPick })
         return toSide()
       }
+      // Web page: the panel already shows the project, and a dialog would cover the list. He just points.
+      if (here === 'web') { dispatchEvent(new Event('guide:tuck')); return g.player.point() }
       const p = projects.find((x) => x.id === d.id)
-      if (here === 'web') setSpot({ info: true, tag: `Louie, about ${p.name}`, text: `${p.name}. ${guide.webPick}${p.links?.length ? ` ${guide.webLive}` : ''}` })
-      else setSpot({ info: true, tag: `Louie, about ${d.label}`, text: `${p.title}, ${p.year}. ${p.details ?? p.summary}${p.role ? ` My role: ${p.role}.` : ''}` })
+      setSpot({ info: true, tag: `Louie, about ${d.label}`, text: `${p.title}, ${p.year}. ${p.details ?? p.summary}${p.role ? ` My role: ${p.role}.` : ''}` })
       // On the web page he talks from his corner; on the graphic page he walks to the artwork.
       const rect = here === 'graphic' && d.rect
       if (narrow() || !rect) return g.player.point()

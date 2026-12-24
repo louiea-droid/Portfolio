@@ -111,6 +111,12 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, 
     if (hadFocus) me.current?.focus({ preventScroll: true }) // keyboard users land on him, Enter brings it back
     setHidden(key)
   }, [key])
+  // Book sends guide:tuck when the box would cover what the visitor is using (web page picks).
+  useEffect(() => {
+    const tuck = () => hide(false)
+    addEventListener('guide:tuck', tuck)
+    return () => removeEventListener('guide:tuck', tuck)
+  }, [hide])
 
   // A layout effect, so the api exists before Book's own layout effect reads it.
   useLayoutEffect(() => {

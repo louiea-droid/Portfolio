@@ -39,8 +39,6 @@ export const guide = {
   image: 'My photo and video work. Flip through the photos on the camera, or play a clip from the timeline.',
   web: 'Click a project in this list to open it in the window. The tabs above switch between websites, web apps and apps.',
   // When a project is picked on the web page he walks to the panel and adds these.
-  webPick: 'What it runs on and what it does are in this panel.',
-  webLive: 'Open site, up top, shows the live one.',
   contact: "That's the real me. Send a message if you'd like to work together.",
 }
 
