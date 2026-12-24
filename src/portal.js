@@ -14,7 +14,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const frame = () => new Promise((r) => requestAnimationFrame(r))
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const px = (n) => `${n}px`
-const TILT = 2.5 // the polaroid's rotation on the cover, deg (index.css .photo)
+const TILT = 0 // the portrait's rotation on the title screen, deg (index.css .photo)
 // The morph is two legs that meet at full speed: speeding up, then slowing down.
 const IN = 'cubic-bezier(.5,0,.9,.55)'
 const OUT = 'cubic-bezier(.12,.5,.3,1)'

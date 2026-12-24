@@ -1,4 +1,5 @@
-// Opening and closing the folder, ported from the approved mockup (folder-prototype/index.html).
+// Opening and closing the file from the title screen (Cover.jsx): Louie steps out of his portrait,
+// a portal opens on the ground, he jumps in and the screen dives in after him.
 // els = { stage, book, cover, photo, ring, inside, guide } where ring = { el, start, stop }
 // and guide = { el, canvas, player } (Guide's apiRef).
 import { profile } from '../content.js'
@@ -6,7 +7,6 @@ import { SPRITE } from '../guide/sprite.js'
 import { draw, M } from '../guide/player.js'
 import { pixelate } from '../guide/pixelate.js'
 
-const P = 1600 // the stage's perspective
 const ASPECT = SPRITE.w / SPRITE.h
 const cutout = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: profile.photo.cutout })
 
@@ -19,18 +19,13 @@ export function corner() {
   return { left: 0, top: innerHeight - h - 34, width: h * ASPECT, height: h }
 }
 
-// The camera dollies until the first page covers the screen (with perspective, scale = P / (P - z)).
-function camera(book) {
-  const W = book.offsetWidth / 2, H = book.offsetHeight
-  const s = Math.max(innerWidth / W, innerHeight / H) * 1.08
-  const z = P * (1 - 1 / s), x = -W / 2
-  return [
-    { transform: `translateX(${x}px) rotateX(14deg) rotateY(-10deg) translateZ(0px)` },
-    { transform: `translateX(${x}px) rotateX(26deg) rotateY(6deg) translateZ(${z * 0.35}px)`, offset: 0.45 },
-    { transform: `translateX(${x}px) rotateX(0deg) rotateY(0deg) translateZ(${z}px)` },
-  ]
+// The title screen at rest, and zoomed into the portal (scaled about the ring's centre).
+export const restTransform = () => 'none'
+function dive(ringEl) {
+  const r = ringEl.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
+  const s = (Math.hypot(innerWidth, innerHeight) / r.width) * 1.15
+  return `translate(${x}px, ${y}px) scale(${s}) translate(${-x}px, ${-y}px)`
 }
-export const restTransform = (book) => camera(book)[0].transform
 
 // The guide standing inside the photo, feet on its bottom edge (he fills about 90% of his frame).
 function inPhoto(photo) {
@@ -81,17 +76,16 @@ export function playOpening({ stage, book, cover, photo, ring, inside, guide }, 
     draw(guide.canvas, 'idle1')
     await r.wait(250)
 
-    // 2. The cover swings open; a small portal opens on the first sheet inside.
-    r.anim(cover, [{ transform: 'rotateY(0)' }, { transform: 'rotateY(-180deg)' }],
-      { duration: 800, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' })
+    // 2. The title fades back and a portal opens on the ground.
+    r.anim(cover, [{ opacity: 1 }, { opacity: 0.35 }], { duration: 500, easing: 'ease-out', fill: 'forwards' })
     if (!r.fast) {
       ring.el.style.display = 'block'
       ring.start()
       r.anim(ring.el, [
-        { transform: 'translate(-50%,-50%) scale(0)' },
-        { transform: 'translate(-50%,-50%) scale(1.15)', offset: 0.7 },
-        { transform: 'translate(-50%,-50%) scale(1)' },
-      ], { duration: 500, delay: 450, easing: 'steps(6)', fill: 'backwards' })
+        { transform: 'translate(-50%,0) scale(0)' },
+        { transform: 'translate(-50%,0) scale(1.15)', offset: 0.7 },
+        { transform: 'translate(-50%,0) scale(1)' },
+      ], { duration: 500, delay: 150, easing: 'steps(6)', fill: 'backwards' })
     }
     await r.wait(700)
 
@@ -114,9 +108,8 @@ export function playOpening({ stage, book, cover, photo, ring, inside, guide }, 
       ], { duration: 520, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).finished
       g.style.display = 'none'
 
-      // 4. The camera follows him in: a quick dive into the ring.
-      const W = book.offsetWidth / 2, s = (Math.hypot(innerWidth, innerHeight) / rr.width) * 1.15
-      await r.anim(book, [{ transform: restTransform(book) }, { transform: `translateX(${-W / 2}px) rotateX(0deg) rotateY(0deg) translateZ(${P * (1 - 1 / s)}px)` }],
+      // 4. The screen follows him in: a quick dive into the ring.
+      await r.anim(book, [{ transform: 'none' }, { transform: dive(ring.el) }],
         { duration: 600, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).finished
     }
 
@@ -156,9 +149,11 @@ export async function playClosing({ stage, book, cover, photo, inside, guide }, 
   inside.style.visibility = 'hidden'
   stage.style.visibility = ''
   book.getAnimations().forEach((a) => a.cancel())
-  await book.animate(camera(book).reverse(), { duration: d(quick ? 900 : 1200), easing: 'cubic-bezier(.55,0,.25,1)' }).finished
   cover.getAnimations().forEach((a) => a.cancel())
-  cover.animate([{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0)' }], { duration: d(800), easing: 'cubic-bezier(.6,0,.2,1)' })
+  // The title screen comes back: it settles from slightly zoomed in, and the title fades up.
+  cover.animate([{ opacity: 0 }, { opacity: 1 }], { duration: d(quick ? 600 : 800), easing: 'ease-out' })
+  await book.animate([{ transform: 'scale(1.25)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: d(quick ? 600 : 800), easing: 'cubic-bezier(.2,.8,.2,1)' }).finished
 
   // He salutes, then walks back into the photo.
   if (!reduce && !quick) await guide.player.salute() // the version switch skips it: the visitor is leaving

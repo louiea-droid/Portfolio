@@ -538,7 +538,7 @@ export default function Book() {
         C:\ Louie Apolinario \ {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
       </p>
       <WorldMap page={page} open={phase === 'open'} />
-      <div className={`mode-folder${phase === 'open' ? ' beside-map' : ''}`}><ModeSwitch mode="folder" /></div>
+      {phase !== 'closed' && <div className={`mode-folder${phase === 'open' ? ' beside-map' : ''}`}><ModeSwitch mode="folder" /></div>}
       <div className="cam-flash" ref={flashRef} aria-hidden="true" />
       <div className="wipe" ref={wipeRef} aria-hidden="true" />
       <canvas className="held-cam" ref={camRef} aria-hidden="true" />

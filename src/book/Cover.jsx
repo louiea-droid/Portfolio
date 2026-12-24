@@ -1,37 +1,44 @@
-// The closed folder lying on a desk: Louie's photo taped to the cover, his name, and "Open the file".
-// Behind the cover, the first sheet holds the pixel portal the guide jumps into (opening.js).
+// The folder version's title screen, like the start screen of Louie's game: his name as the title,
+// his photo framed as "Player 1", a short intro and a menu (Press start opens the file).
+// Opening it (opening.js): he steps out of the portrait, a portal opens on the ground and he jumps in.
+// The class names .cover, .front and .photo are what portal.js and opening.js look for.
 import { profile } from '../content.js'
-import { useRef } from 'react'
-import Desk from './Desk.jsx'
+import { leave } from '../portal.js'
+import Land from './Land.jsx'
 
 export default function Cover({ stageRef, bookRef, coverRef, photoRef, ringRef, onOpen, hint }) {
-  const pressed = useRef(false)
-  // A press on the cover can be released over another part of the 3D folder (the hit test shifts
-  // between press and release), and then the click lands on .book, not the cover. Still open.
-  const onBook = (e) => { if (pressed.current && !e.target.closest('.cover')) onOpen(); pressed.current = false }
   return (
     <div className="stage" ref={stageRef}>
-      <div className="book" ref={bookRef} onClick={onBook}>
-        <Desk />
-        <div className="back" />
-        <div className="leaf page1">
-          <div className="face front"><canvas className="ring" ref={ringRef} width="36" height="36" aria-hidden="true" /></div>
-        </div>
-        <div className="leaf cover" ref={coverRef}>
-          {/* The whole cover opens the file on click; the button is its keyboard way in. */}
-          <div className="face front" onClick={onOpen} onPointerDown={() => { pressed.current = true }}>
-            <div className="photo">
-              <img ref={photoRef} src={profile.photo.src} alt={profile.photo.alt}
-                width={profile.photo.width} height={profile.photo.height} />
+      <div className="book title-screen" ref={bookRef}>
+        <Land />
+        <canvas className="ring" ref={ringRef} width="36" height="36" aria-hidden="true" />
+        <div className="cover" ref={coverRef}>
+          <div className="front">
+            <header className="title-head">
+              <p className="title-kicker">A portfolio you can play</p>
+              <h1 className="name">{profile.name.split(' ').map((w) => <span key={w}>{w}</span>)}</h1>
+            </header>
+            <div className="title-body">
+              {/* The whole portrait also starts the game. */}
+              <figure className="player" onClick={onOpen}>
+                <div className="photo">
+                  <img ref={photoRef} src={profile.photo.src} alt={profile.photo.alt}
+                    width={profile.photo.width} height={profile.photo.height} />
+                </div>
+                <figcaption>Player 1</figcaption>
+              </figure>
+              <div className="title-side">
+                <p className="pitch">Computer engineer. {profile.pitch}</p>
+                <nav className="title-menu" aria-label="Start">
+                  <button type="button" className="open-btn" onClick={onOpen}>Press start</button>
+                  <button type="button" onClick={() => leave('classic')}>Classic site</button>
+                </nav>
+              </div>
             </div>
-            <h1 className="name">{profile.name.split(' ').map((w) => <span key={w}>{w}</span>)}</h1>
-            <p className="pitch">Computer engineer. {profile.pitch}</p>
-            <button type="button" className="open-btn">Open the file</button>
           </div>
-          <div className="face rev" />
         </div>
       </div>
-      <p className="hint" hidden={!hint}>Open the file, then use the dialog, the arrow keys, scroll or swipe. Esc closes the file.</p>
+      <p className="hint" hidden={!hint}>Press start or Enter. Inside, use the dialog, the arrow keys, scroll or swipe. Esc closes the file.</p>
     </div>
   )
 }
