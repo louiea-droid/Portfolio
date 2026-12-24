@@ -542,7 +542,7 @@ export default function Book() {
       <canvas className="held-cam" ref={camRef} aria-hidden="true" />
       <canvas className="floor-portal" ref={floorRef} width="36" height="36" aria-hidden="true" />
       <Guide text={text} tag={said?.tag ?? (inRoom ? `Louie, step ${pos.step + 1} of ${STEPS.length}` : 'Louie')}
-        choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'next' ? 1 : 0)} apiRef={guideApi} instant={!!said?.info} />
+        choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'next' ? 1 : 0)} apiRef={guideApi} instant={!!said?.info} stay={!!said?.info} />
     </>
   )
 }

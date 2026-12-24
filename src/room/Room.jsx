@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
@@ -48,7 +49,8 @@ export default function Room({ model, focus, explode, active }) {
     let loaded = false
     let size = 1
     const center = new THREE.Vector3()
-    new GLTFLoader().load(model.file, (gltf) => {
+    // Meshopt: models packed by scripts/compress-glb.mjs.
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(model.file, (gltf) => {
       const root = gltf.scene
       scene.add(root)
       root.updateMatrixWorld(true)

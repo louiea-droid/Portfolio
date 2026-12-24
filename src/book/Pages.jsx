@@ -1,14 +1,33 @@
 // The five pages of the folder and what's on each. Each page is a full-screen sheet that
 // scrolls inside itself; Book turns them.
 import { chapters, projects, profile, process, tools, experience, about, quotes, models3d, reel } from '../content.js'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
 import { PAGES, ROOM, roomSteps } from './book.js'
+import { ACHIEVEMENTS, subscribe, snapshot } from './hud.js'
 import { ProjectCards, Contact } from '../work.jsx'
 import Camera from './Camera.jsx'
 import Studio from './Studio.jsx'
 import WebPage from './WebPage.jsx'
 
 const Room = lazy(() => import('../room/Room.jsx'))
+// The game's achievements (hud.js), earned ones lit, the rest still to find.
+function Achievements() {
+  const { earned } = useSyncExternalStore(subscribe, snapshot)
+  const all = Object.entries(ACHIEVEMENTS)
+  return (
+    <section className="panel" aria-label="Achievements">
+      <p className="panel-title" aria-hidden="true">Achievements {earned.length} / {all.length}</p>
+      <ul className="trophies">
+        {all.map(([id, line]) => {
+          const [name, how] = line.split(': ')
+          const got = earned.includes(id)
+          return <li key={id} className={got ? 'got' : undefined}><strong>{name}</strong><span>{how}</span>{!got && <span className="sr-only"> (locked)</span>}</li>
+        })}
+      </ul>
+    </section>
+  )
+}
+
 const webgl2 = typeof document !== 'undefined' && !!document.createElement('canvas').getContext('webgl2')
 // The 3D room: the picked project (a model to spin, or a video), and for an assembly its
 // Fusion-style part list (jumps the tutorial) and the step bar.
@@ -130,6 +149,7 @@ function Body({ id, page, room }) {
                 ))}
               </ol>
             </section>
+            <Achievements />
           </div>
           <aside className="panel about-side" aria-label="Send a message">
             <p className="panel-title" aria-hidden="true">Send a message</p>

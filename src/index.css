@@ -105,7 +105,7 @@ button, input, textarea { font: inherit; color: inherit; }
   .cover .front { justify-content: flex-start; padding-top: 72px; }
   .title-body { flex-direction: column; align-items: center; }
   .title-side { width: min(330px, 88vw); padding-bottom: 0; }
-  .title-menu { flex-direction: row; gap: 20px; }
+  .title-menu { flex-direction: row; flex-wrap: wrap; gap: 2px 20px; }
   .title-menu button { white-space: nowrap; }
   .photo { width: clamp(120px, 22vh, 190px); }
   .ring { left: 18%; }
@@ -157,6 +157,8 @@ button, input, textarea { font: inherit; color: inherit; }
   font: 500 0.95rem/1.2 'Pixelify Sans', var(--mono); transition: translate 0.35s steps(6); pointer-events: none;
 }
 .hud-toast b { font-size: 0.75rem; color: var(--warm); }
+.hud-sound { margin-left: 6px; padding: 3px 6px; border: 2px solid currentColor; background: none; color: inherit; font: inherit; font-size: 0.75rem; cursor: pointer; }
+.hud-sound[aria-pressed="true"] { color: var(--warm); }
 .hud-toast b::before { content: '★ '; }
 .hud-toast.on { translate: -50% 0; }
 .hud-toast:empty { visibility: hidden; }
@@ -205,7 +207,7 @@ button, input, textarea { font: inherit; color: inherit; }
   .map-label { padding: 3px 5px; font-size: 10px; }
   .map-label span, .map-hint { display: none; }
   .crumb { max-width: calc(100% - 150px); } /* clear of the Map button */
-  .hud-title, .hud-exp > span { display: none; }
+  .hud-title, .hud-exp > span, .hud-sound { display: none; } /* sound: on the title screen */
   .hud-exp i { width: 44px; }
 }
 
@@ -440,6 +442,14 @@ html.picking, html.picking * { cursor: crosshair !important; }
 .facts dt { font-size: 0.875rem; color: var(--muted); }
 .facts dd { margin: 0; font-weight: 500; }
 .quests { list-style: none; margin: 0; padding: 0; }
+.trophies { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.trophies li { position: relative; display: grid; gap: 2px; padding: 8px 10px 8px 34px; border: 2px dashed rgb(128 128 128 / 0.35); opacity: 0.55; font-size: 0.875rem; }
+.trophies li::before { content: '☆'; position: absolute; left: 10px; top: 7px; font-size: 1.1rem; }
+.trophies li.got { border-style: solid; border-color: currentColor; opacity: 1; }
+.trophies li.got::before { content: '★'; color: var(--warm); }
+.trophies strong { font-family: 'Pixelify Sans', var(--mono); font-weight: 600; }
+.trophies span { color: var(--muted); }
+.title-menu small { margin-left: 8px; font: 500 0.7em/1 'Pixelify Sans', var(--mono); color: rgb(236 238 243 / 0.65); }
 .quests li {
   display: grid; grid-template-columns: 8.5rem 1fr; gap: 0 16px;
   padding: 12px 0; border-bottom: 1px solid var(--line);
@@ -706,6 +716,8 @@ button.layer-main:hover { background: rgb(255 255 255 / 0.04); }
 
 @media (max-width: 720px) {
   .sheet-web .sheet-art { position: static; grid-column: auto; grid-row: auto; }
+  /* 3D page: no room for the parts list beside the model and buttons; Back / Next step through the parts. */
+  .parts { display: none; }
   .devtools dl div { grid-template-columns: 6rem 1fr; }
   .sheet.studio-page { padding: 56px 8px 8px; }
   /* Phones: a plain scrolling page of artboards; the editing tools need a pointer and room. */

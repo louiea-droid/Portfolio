@@ -51,19 +51,20 @@ function Actions({ onPick, onClose }) {
 
 // One line of dialog. Keyed by its text in Guide, so a new line starts typing from zero.
 // instant: show the whole line at once (project info is read, not watched).
+// stay: don't tuck it away after a few seconds (an artwork's description stays while it's picked).
 const HIDE_AFTER = 3000
 
-function Bubble({ text, tag, choices, onChoice, instant, onHide }) {
+function Bubble({ text, tag, choices, onChoice, instant, stay, onHide }) {
   const [n, setN] = useState(() => (instant || reduce() ? text.length : 0))
   const done = n >= text.length
   const box = useRef(null)
   const [hover, setHover] = useState(false)
 
   useEffect(() => {
-    if (!done || hover) return
+    if (!done || hover || stay) return
     const t = setTimeout(() => onHide(box.current.contains(document.activeElement)), HIDE_AFTER)
     return () => clearTimeout(t)
-  }, [done, hover, onHide])
+  }, [done, hover, stay, onHide])
 
   useEffect(() => {
     if (done) return
@@ -93,7 +94,7 @@ function Bubble({ text, tag, choices, onChoice, instant, onHide }) {
 
 // text: the line to type, or null while the guide is mid-hop (the box hides).
 // apiRef.current = { el, canvas, player } so Book can make the guide hop and walk.
-export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, instant = false }) {
+export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, instant = false, stay = false }) {
   const el = useRef(null)
   const canvas = useRef(null)
   const me = useRef(null)
@@ -136,7 +137,7 @@ export default function Guide({ text, tag = 'Louie', choices, onChoice, apiRef, 
       </button>
       {menu && <Actions onClose={close} onPick={(id) => { setMenu(false); if (id === 'move') dispatchEvent(new Event('guide:pick')); else player.current[id]() }} />}
       <div role="status">
-        {text && hidden !== key && <Bubble key={key} text={text} tag={tag} choices={choices} onChoice={onChoice} instant={instant || again === key} onHide={hide} />}
+        {text && hidden !== key && <Bubble key={key} text={text} tag={tag} choices={choices} onChoice={onChoice} instant={instant || again === key} stay={stay} onHide={hide} />}
       </div>
     </div>
   )

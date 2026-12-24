@@ -407,7 +407,18 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 .f-timeline li:nth-child(4n + 3)::before { background: var(--d-sage); }
 .f-timeline li:nth-child(4n + 4)::before { background: var(--d-warm); }
 .f-soft { --band: #e6e8f1; background-image: radial-gradient(26% 340px at 72% 78%, rgb(242 184 128 / 0.22), transparent 100%), radial-gradient(24% 300px at 24% 20%, rgb(139 156 255 / 0.16), transparent 100%); }
-.flat .contact { border-top: 4px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(90deg, var(--c-web), var(--c-app), var(--c-warm)) border-box; }
+/* The contact card's border is an LED strip: the craft colours chase round it, with a soft glow behind. */
+@property --strip { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.flat .contact {
+  --leds: conic-gradient(from var(--strip), var(--c-web), var(--c-app), var(--c-sage), var(--c-warm), var(--c-web));
+  position: relative; isolation: isolate; border: 0; padding: calc(clamp(24px, 4vw, 44px) + 3px);
+  background: var(--leds); animation: strip 6s linear infinite;
+}
+/* Painted in this order: the strip (the card's own background), the glow, then the white card on top. */
+.flat .contact::after { content: ''; position: absolute; inset: 0; z-index: -2; border-radius: inherit; background: var(--leds); filter: blur(14px); opacity: 0.5; }
+.flat .contact::before { content: ''; position: absolute; inset: 3px; z-index: -1; border-radius: 19px; background: #fff; }
+@keyframes strip { to { --strip: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .flat .contact { animation: none; } }
 
 @media (max-width: 720px) {
   .f-duo { padding-inline: 16px; }
