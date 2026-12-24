@@ -14,8 +14,8 @@ export default function Cover({ stageRef, bookRef, coverRef, photoRef, ringRef, 
   // Continue: back to the last page reached (hud.js), past the first one. Opening reads the hash.
   const { last } = useSyncExternalStore(subscribe, snapshot)
   const { sound: sfxOn, music } = useSyncExternalStore(sound.subscribe, sound.snapshot)
-  // The title loop plays while this screen shows and music is on.
-  useEffect(() => { sound.playMusic(hint && music); return () => sound.playMusic(false) }, [hint, music])
+  // The chiptune plays through the whole game while music is on (the cover stays mounted inside too).
+  useEffect(() => { sound.playMusic(music); return () => sound.playMusic(false) }, [music])
   const resume = () => { history.replaceState(null, '', hashFor(last)); onOpen() }
   const start = () => { history.replaceState(null, '', location.pathname + location.search); onOpen() }
   return (

@@ -7,8 +7,11 @@ import Pages from './Pages.jsx'
 import WorldMap from './Map.jsx'
 import { ModeSwitch } from '../flat/Flat.jsx'
 import Hud from './Hud.jsx'
+import { snapshot as progress } from './hud.js'
 import { sfx } from '../sound.js'
 import Cover from './Cover.jsx'
+import Ending from './Ending.jsx'
+import { leave } from '../portal.js'
 import { createRing } from './ring.js'
 import { playOpening, playClosing, restTransform } from './opening.js'
 import { M } from '../guide/player.js'
@@ -30,6 +33,7 @@ const ownsKey = (t, key) => t.closest?.('input, textarea, select, [contenteditab
 export default function Book() {
   const [start] = useState(() => fromHash(location.hash))
   const [phase, setPhase] = useState(start.work ? 'open' : 'closed')
+  const [ending, setEnding] = useState(false)
   const [pos, setPos] = useState({ page: Math.max(0, start.page), step: 0 })
   const [talking, setTalking] = useState(true)
   const [delays, setDelays] = useState({})
@@ -377,7 +381,14 @@ export default function Book() {
     if (kind !== 'flash') g?.player.point()
     setTalking(true)
   }
-  const step = (d) => move(go(pos, d, STEPS.length))
+  // Next on the last page rolls the ending.
+  const step = (d) => (d > 0 && pos.page === PAGES.length - 1 ? setEnding(true) : move(go(pos, d, STEPS.length)))
+  const afterEnding = (to) => {
+    setEnding(false)
+    if (to === 'contact') document.querySelector('.contact-form input')?.focus()
+    else if (to === 'again') step(0)
+    else if (to === 'classic') leave('classic')
+  }
   // Another 3D project: its tour starts over, and he goes back to his corner.
   const pickModel = (i) => {
     if (busy.current || i === model) return
@@ -397,7 +408,13 @@ export default function Book() {
       if (picking.current && e.key === 'Escape') return stopPick()
       if (modal() || ownsKey(e.target, e.key)) return
       if (phase === 'closed') {
-        if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFile() }
+        if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          // The menu's first item is Continue when there's a save, so the keys continue too.
+          const { last } = progress()
+          if (last > 0 && !location.hash) history.replaceState(null, '', hashFor(last))
+          openFile()
+        }
         return
       }
       if (phase !== 'open') return
@@ -528,7 +545,7 @@ export default function Book() {
   const text = !talking || phase !== 'open' ? null : said?.text ?? (inRoom ? STEPS[pos.step].text : guide[PAGES[page]])
   const choices = [
     ...(page > 0 || pos.step > 0 ? ['back'] : []),
-    ...(page < PAGES.length - 1 ? ['next'] : []),
+    page < PAGES.length - 1 ? 'next' : 'end',
     'close', // always shown, so there's a visible way back to the cover
   ]
 
@@ -540,12 +557,13 @@ export default function Book() {
       <Hud phase={phase} page={page} title={title(page)} className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`} />
       <WorldMap page={page} open={phase === 'open'} />
       {phase !== 'closed' && <div className={`mode-folder${phase === 'open' ? ' beside-map' : ''}`}><ModeSwitch mode="folder" /></div>}
+      <Ending open={ending} onDone={afterEnding} />
       <div className="cam-flash" ref={flashRef} aria-hidden="true" />
       <div className="wipe" ref={wipeRef} aria-hidden="true" />
       <canvas className="held-cam" ref={camRef} aria-hidden="true" />
       <canvas className="floor-portal" ref={floorRef} width="36" height="36" aria-hidden="true" />
       <Guide text={text} tag={said?.tag ?? (inRoom ? `Louie, step ${pos.step + 1} of ${STEPS.length}` : 'Louie')}
-        choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'next' ? 1 : 0)} apiRef={guideApi} instant={!!said?.info} stay={!!said?.info} />
+        choices={choices} onChoice={(c) => step(c === 'back' ? -1 : c === 'close' ? 0 : 1)} apiRef={guideApi} instant={!!said?.info} stay={!!said?.info} />
     </>
   )
 }

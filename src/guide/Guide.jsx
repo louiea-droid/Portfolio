@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPlayer, draw } from './player.js'
 import { sfx } from '../sound.js'
 
-const LABELS = { back: 'Back', next: 'Next', close: 'Title screen' }
+const LABELS = { back: 'Back', next: 'Next', close: 'Title screen', end: 'The end' }
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const ACTIONS = [['move', 'Move somewhere'], ['wave', 'Wave'], ['dance', 'Dance'], ['hop', 'Jump'], ['pose', 'Strike a pose'],
   ['think', 'Think'], ['salute', 'Salute'], ['point', 'Point'], ['tumble', 'Fall over'], ['sit', 'Sit down']]

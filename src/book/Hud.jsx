@@ -7,7 +7,7 @@ import * as sound from '../sound.js'
 
 export default function Hud({ phase, page, title, className }) {
   const { exp, toast } = useSyncExternalStore(subscribe, snapshot)
-  const { sound: on } = useSyncExternalStore(sound.subscribe, sound.snapshot)
+  const { sound: on, music } = useSyncExternalStore(sound.subscribe, sound.snapshot)
   const open = phase === 'open'
 
   useEffect(() => { if (open) { visit(page); sound.sfx.blip() } }, [open, page])
@@ -29,6 +29,7 @@ export default function Hud({ phase, page, title, className }) {
             <span>EXP</span><i style={{ '--exp': exp }} />
           </span>
           <button type="button" className="hud-sound" aria-pressed={on} onClick={sound.toggleSound}>Sound {on ? 'on' : 'off'}</button>
+          <button type="button" className="hud-sound" aria-pressed={music} onClick={sound.toggleMusic}>Music {music ? 'on' : 'off'}</button>
         </>}
       </p>
       <div className={`hud-toast${toast ? ' on' : ''}`} role="status">

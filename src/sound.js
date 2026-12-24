@@ -1,4 +1,4 @@
-// The game version's retro sound: effects and a title-screen chiptune, all made on the spot with
+// The game version's retro sound: effects and a chiptune that loops through the game, all made on the spot with
 // Web Audio (square and triangle waves, white noise), so there are no sound files to load.
 // Both are off unless the visitor turns them on (localStorage 'sound' / 'music').
 // Components read { sound, music } with useSyncExternalStore(subscribe, snapshot).
@@ -12,6 +12,8 @@ export const subscribe = (f) => { listeners.add(f); return () => listeners.delet
 export const snapshot = () => state
 
 let audio = null
+// Quiet while the tab is hidden (timers slow down there and the loop would stutter).
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume() })
 function ctx() {
   audio ??= new AudioContext()
   if (audio.state === 'suspended') audio.resume()

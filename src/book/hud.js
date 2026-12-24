@@ -10,6 +10,7 @@ export const ACHIEVEMENTS = {
   project: 'Curious: opened a project',
   parts: 'Engineer: took FLOSR apart',
   explorer: 'Explorer: visited every page',
+  finish: 'The end: finished the game',
 }
 
 const KEY = 'achievements'
