@@ -13,7 +13,7 @@ Personal portfolio of Louie Apolinario, a computer engineer (BS CpE, 2025) who w
   - design/UX critique → the `ui-ux-designer` agent in `.claude/agents/`
   - check changes visually in a real browser with the Playwright plugin (desktop ~1366px and mobile 390px)
 - Dependencies: `three` is the only runtime library visitors load besides React (React Three Fiber was removed unused). `@vercel/blob` is used only by the admin page and `api/admin.js`, never by the public site. No drei, GSAP, Lenis or other animation/UI libs; `three/examples/jsm` addons are fine. Prefer CSS and native APIs for everything else.
-- **Never invent content.** Projects, results, numbers and experience must come from the owner (their resume is the source). Don't publish their phone number or street address; city-level location is fine.
+- **Never invent content.** Projects, results, numbers and experience must come from the owner (their resume is the source). Don't publish their phone number or street address in site copy; city-level location is fine. Exception: the owner chose to publish `public/resume.pdf` as-is, phone and address included (2026-12-24); it downloads as "Louie resume.pdf".
 - Delete the `.playwright-mcp/` and `.playwright-cli/` folders after browser checks.
 
 ## Commands
@@ -85,4 +85,4 @@ Design: `docs/superpowers/specs/2026-12-21-admin-design.md`. A separate Vite ent
 - Cup holder (3D, part-by-part like FLOSR): waiting on a STEP export per part from Fusion 360. The `.f3d` is kept in `docs/models/` (browsers can't read it; never put it in public/).
 - Web projects without screenshots or a live link: Interview Admin Panel. Graphic, photo and 3D projects still have no real images; real work via `image`/`alt`/`gallery` in `content.js` is the top priority.
 - `reel` (photos and videos) is empty; the photo page shows placeholders.
-- `profile.links` is empty (LinkedIn). The résumé PDF is `public/resume.pdf`, linked from the classic nav.
+- `profile.links` is empty (LinkedIn). The résumé PDF is `public/resume.pdf`, linked from the classic nav and footer.

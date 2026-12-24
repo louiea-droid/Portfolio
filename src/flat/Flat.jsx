@@ -10,7 +10,7 @@ import Field from './Field.jsx'
 import './flat.css'
 
 const RESUME = '/resume.pdf'
-const RESUME_NAME = 'Louie Apolinario Resume 2026.pdf'
+const RESUME_NAME = 'Louie resume.pdf'
 // [section id, nav label, link target]. About is the top of the contact section.
 const NAV = [['web', 'Web', '#web'], ['model', '3D', '#model'], ['graphic', 'Graphic', '#graphic'], ['image', 'Photo & video', '#image'], ['contact', 'About', '#about']]
 const KIND = { website: 'Website', webapp: 'Web app', app: 'Android app' }
