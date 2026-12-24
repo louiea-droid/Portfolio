@@ -108,12 +108,9 @@ export default function Book() {
     const to = besideArt(r, { w: g.el.offsetWidth, h: g.el.offsetHeight }, innerWidth, innerHeight, Math.min(360, innerWidth * 0.4))
     return walkGuide(to, to.x > r.left)
   }
-  // Where he waits once a page is open: by the posters (graphic), by the project list (web).
-  const settle = (page) => {
-    if (PAGES[page] === 'graphic') return toSide()
-    const list = PAGES[page] === 'web' && sheets.current[page]?.querySelector('.picks')
-    return list ? goBeside(list.getBoundingClientRect()) : true
-  }
+  // Where he waits once a page is open: by the posters (graphic); elsewhere his corner, where he
+  // stays out of the content (the web page's list and panel fill the middle).
+  const settle = (page) => (PAGES[page] === 'graphic' ? toSide() : true)
 
   // The photo page: he takes out a camera, raises it, a flash, and the camera flies onto the
   // page and becomes the big one there, whose screen then powers on (sheet data-cam off → on).
@@ -447,7 +444,8 @@ export default function Book() {
       const p = projects.find((x) => x.id === d.id)
       if (here === 'web') setSpot({ info: true, tag: `Louie, about ${p.name}`, text: `${p.name}. ${guide.webPick}${p.links?.length ? ` ${guide.webLive}` : ''}` })
       else setSpot({ info: true, tag: `Louie, about ${d.label}`, text: `${p.title}, ${p.year}. ${p.details ?? p.summary}${p.role ? ` My role: ${p.role}.` : ''}` })
-      const rect = d.rect ?? sheets.current[pos.page]?.querySelector('.devtools')?.getBoundingClientRect()
+      // On the web page he talks from his corner; on the graphic page he walks to the artwork.
+      const rect = here === 'graphic' && d.rect
       if (narrow() || !rect) return g.player.point()
       setTalking(false)
       if (!(await goBeside(rect))) return
