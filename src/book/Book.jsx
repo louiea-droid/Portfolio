@@ -525,7 +525,7 @@ export default function Book() {
       <Cover stageRef={stageRef} bookRef={bookRef} coverRef={coverRef} photoRef={photoRef} ringRef={ringRef} onOpen={openFile} hint={phase === 'closed'} />
       <Pages page={page} delays={delays} room={{ model, onModel: pickModel, step: pos.step, active: inRoom && phase === 'open', onStep: (n) => move({ page: ROOM, step: n }) }} sheetRefs={sheets}
         className={inRoom ? 'dark' : ''} />
-      <p className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`}>
+      <p data-phase={phase} className={`crumb${phase === 'closed' ? '' : ` crumb-${PAGES[page]}`}`}>
         C:\ Louie Apolinario \ {phase === 'closed' ? '' : <>{title(page)} <span>page {page + 1} of {PAGES.length}</span></>}
       </p>
       <WorldMap page={page} open={phase === 'open'} />

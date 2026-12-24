@@ -172,14 +172,15 @@ async function toFolder() {
   panel.remove(); pic.wrap.remove()
 }
 
-// The file closes (if it's open) so the morph starts from the cover.
+// The file closes (if it's open) so the morph starts from the cover. Book marks its phase on the crumb.
 async function closeFile() {
-  if (polaroid() || !document.querySelector('.cover .photo')) return
+  const phase = () => document.querySelector('.crumb')?.dataset.phase
+  if (!phase() || phase() === 'closed') return
   const t = performance.now()
   let asked = 0
-  while (!polaroid() && performance.now() - t < 5000) {
+  while (phase() !== 'closed' && performance.now() - t < 6000) {
     // Ask again now and then: a page turn in progress makes the folder ignore it.
-    if (performance.now() - asked > 400) { dispatchEvent(new Event('book:close')); asked = performance.now() }
+    if (phase() === 'open' && performance.now() - asked > 400) { dispatchEvent(new Event('book:close')); asked = performance.now() }
     await wait(60)
   }
   await wait(120) // let the closing settle
@@ -206,7 +207,7 @@ async function toClassic() {
   const mid = from && toward(from, 0.45)
   const o1 = { duration: 950, easing: IN, fill: 'forwards' }
   const drift = pic
-    ? (pic.frame.animate([{ opacity: 1 }, { opacity: 0 }], o1),
+    ? (pic.frame.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { ...o1, easing: 'linear' }),
       pic.inner.animate([{ transform: framed(from) }, { transform: 'none' }], o1),
       pic.wrap.animate([{ transform: `rotate(${TILT}deg)` }, { transform: at(from, mid) }], o1).finished)
     : Promise.resolve()
@@ -224,7 +225,7 @@ async function toClassic() {
   const o2 = { duration: 820, easing: OUT, fill: 'forwards' }
   const shrink = panel.animate([{ clipPath: FULL }, { clipPath: clipTo(to) }], o2).finished
   const land = pic
-    ? (pic.shot.animate([{ opacity: 1 }, { opacity: 0 }], o2), pic.wrap.animate([{ transform: at(from, mid) }, { transform: at(from, ir) }], o2).finished)
+    ? (pic.shot.animate([{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { ...o2, easing: 'ease-out' }), pic.wrap.animate([{ transform: at(from, mid) }, { transform: at(from, ir) }], o2).finished)
     : Promise.resolve()
   await Promise.all([shrink, land])
 
