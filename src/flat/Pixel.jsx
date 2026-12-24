@@ -1,9 +1,17 @@
-// Pixel Louie on the hero panel: waves hello, points visitors to the folder version, dances when clicked,
+// Pixel Louie on the hero panel: waves hello, tells visitors his photo opens the folder version, dances when clicked,
 // and jumps into (and out of) the photo when the visitor switches versions (src/portal.js sends pixel:jump).
 // The sprite (~70 kB) loads after the page, in its own chunk.
 import { useEffect, useRef, useState } from 'react'
 
-const LINES = ["Hi, I'm Louie!", 'Psst. Up top, Folder opens the interactive version.', 'Thanks for stopping by!']
+const LINES = [
+  "Hi, I'm Louie!",
+  'Click my photo and I’ll take you into the folder version.',
+  'In there, I walk you through every page myself.',
+  'Thanks for stopping by!',
+]
+const PHOTO = 1 // the line about the photo: he points at it
+// Long enough to read: a base plus time per character.
+const readTime = (text) => 2400 + text.length * 60
 
 export default function Pixel() {
   const canvas = useRef(null)
@@ -29,10 +37,11 @@ export default function Pixel() {
     return () => { live = false; clearTimeout(timer); removeEventListener('pixel:jump', jump); player.current?.stop() }
   }, [])
 
-  // The line fades after a few seconds.
+  // Each line stays long enough to read; the hello leads into the photo tip, then the bubble fades.
   useEffect(() => {
     if (line < 0) return
-    const t = setTimeout(() => setLine(-1), 3800)
+    if (line === PHOTO) player.current?.point()
+    const t = setTimeout(() => setLine(line === 0 ? PHOTO : -1), readTime(LINES[line]))
     return () => clearTimeout(t)
   }, [line])
 
@@ -40,7 +49,7 @@ export default function Pixel() {
   const poke = () => {
     player.current?.dance()
     setSaid(said + 1)
-    setLine(1 + (said % 2))
+    setLine(1 + (said % 3))
   }
 
   return (
