@@ -728,8 +728,7 @@ button.layer-main:hover { background: rgb(255 255 255 / 0.04); }
 /* The Classic | Folder switch (ModeSwitch in src/flat/Flat.jsx); beside the Map button once the folder is open. */
 .mode-folder { position: fixed; top: 14px; right: 20px; z-index: 20; }
 .mode-folder.beside-map { right: 124px; }
-.mode-folder .mode { box-shadow: 0 0 0 2px #f4f1e6, 0 0 0 4px var(--ink); border-radius: 0; }
-.mode-folder .mode button { border-radius: 0; }
+.mode-folder .mode { border-color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
 
 /* The version switch (src/portal.js): the hero's ink panel grown to fill the screen, and the photo flying between versions. */
 .portal-panel {

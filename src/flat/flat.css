@@ -66,13 +66,16 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 @keyframes progress { to { transform: scaleX(1); } }
 
 /* The Classic | Folder switch (also shown in the folder site). Pixel type: a nod to the game version. */
-.mode { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--ink); }
-.mode button {
-  min-width: 40px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 5px; background: none;
-  color: rgb(236 238 243 / 0.6); font: 500 0.9375rem/1 'Pixelify Sans', var(--mono); cursor: pointer;
+.mode {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px;
+  border: 1px solid rgb(20 25 36 / 0.2); border-radius: 999px; background: #f6f7fa; color: var(--ink);
+  font: 500 0.9375rem/1 'Pixelify Sans', var(--mono); white-space: nowrap; cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
 }
-.mode button[aria-pressed='true'] { background: var(--warm); color: var(--ink); cursor: default; }
-.mode button:not([aria-pressed='true']):hover { color: #fff; }
+.mode svg { flex: none; color: var(--brand-strong); transition: translate 0.2s; }
+.mode:hover { background: var(--t-web, #e3e7ff); border-color: var(--brand-strong); }
+.mode:hover svg { translate: 0 -1px; }
+.mode:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
 
 /* ---------- Hero: one entrance; the cut-out photo breaks out of the top of an ink panel ---------- */
 .f-hero {
@@ -129,7 +132,9 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 
 /* ---------- Tool ticker ---------- */
 .f-ticker { position: relative; display: flex; align-items: center; border-block: 1px solid var(--line); background: var(--surface); }
-.f-ticker-track { display: flex; width: max-content; animation: ticker 50s linear infinite; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); flex: 1; min-width: 0; }
+/* The view holds the edge fade; the track inside stays its full length so -50% is exactly one row. */
+.f-ticker-view { flex: 1; min-width: 0; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.f-ticker-track { display: flex; width: max-content; animation: ticker 50s linear infinite; }
 .f-ticker-track ul { display: flex; list-style: none; margin: 0; padding: 0; flex: none; }
 .f-ticker-track li { padding: 16px 22px; font: 600 1.0625rem/1 var(--display); color: var(--ink); white-space: nowrap; }
 .f-ticker-track li::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 44px; border-radius: 50%; background: var(--brand); vertical-align: middle; translate: 0 -2px; }
@@ -270,12 +275,25 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
 .flat .form-note.sent { color: #1f7a4d; }
 .flat .form-note.error { color: #b3261e; }
 
-.f-foot {
-  max-width: var(--wide); margin: 0 auto; padding: 36px var(--gutter) 44px;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; color: var(--muted); font-size: 0.9375rem;
-}
-.f-foot .logo { margin-right: auto; }
+/* Footer: an ink band, like the hero's photo panel. */
+.f-foot { background: var(--ink); color: rgb(236 238 243 / 0.68); font-size: 0.9375rem; }
+.f-foot-in, .f-foot-base { max-width: var(--wide); margin: 0 auto; padding-inline: var(--gutter); }
+.f-foot-in { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr; gap: 40px; padding-block: 56px 44px; }
+.f-foot p { margin: 0; }
+.f-foot-me { display: grid; gap: 10px; align-content: start; }
+.f-foot-me .logo { color: var(--paper); margin-bottom: 6px; }
+.f-foot .logo-mark rect { fill: none; stroke: rgb(236 238 243 / 0.25); stroke-width: 1.5; }
 .f-foot .logo-mark path { animation: none; }
+.f-foot-where::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 9px; border-radius: 50%; background: var(--c-sage, #8fbfa6); vertical-align: middle; translate: 0 -1px; }
+.f-foot h2 { margin: 0 0 14px; font: 600 0.9375rem/1.2 var(--display); color: var(--paper); }
+.f-foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.f-foot a { color: inherit; text-decoration: none; transition: color 0.2s; }
+.f-foot a:hover { color: var(--warm); }
+.f-foot a:focus-visible { outline: 2px solid var(--warm); outline-offset: 3px; border-radius: 2px; }
+.f-foot .mode { margin-top: 20px; background: transparent; color: var(--paper); border-color: rgb(236 238 243 / 0.3); }
+.f-foot .mode svg { color: var(--warm); }
+.f-foot .mode:hover { background: rgb(236 238 243 / 0.08); border-color: var(--warm); }
+.f-foot-base { display: flex; justify-content: space-between; gap: 16px; padding-block: 18px 24px; border-top: 1px solid rgb(236 238 243 / 0.12); font-size: 0.875rem; }
 
 @media (max-width: 960px) {
   .f-grid { grid-template-columns: 1fr 1fr; }
@@ -311,14 +329,16 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
   .f-timeline li::before { left: 0; }
   .f-timeline li::after { left: 3px; }
   .f-timeline span { grid-row: auto; }
-  .f-foot { flex-direction: column; align-items: flex-start; }
+  .f-foot-in { grid-template-columns: 1fr 1fr; gap: 32px 24px; padding-block: 44px 32px; }
+  .f-foot-me { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html:has(.flat) { scroll-behavior: auto; }
   .flat *, .flat *::before, .flat *::after { animation: none !important; transition: none !important; }
   .f-pop::backdrop { animation: none; }
-  .f-ticker-track { flex-wrap: wrap; width: auto; mask-image: none; }
+  .f-ticker-track { flex-wrap: wrap; width: auto; }
+  .f-ticker-view { mask-image: none; }
   .f-ticker-track ul:last-child, .f-ticker-btn { display: none; }
 }
 
@@ -393,10 +413,10 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
   .f-duo .f-section + .f-section { border-top: 0; }
 }
 
-/* Narrow phones: the LA mark alone, so the nav fits on one line with the Classic | Folder switch */
+/* Narrow phones: the LA mark alone, so the nav fits on one line with the version button */
 @media (max-width: 440px) {
   .f-nav .logo-name { display: none; }
-  .mode button { min-width: 0; padding: 0 9px; font-size: 0.875rem; }
+  .mode { padding: 0 12px; font-size: 0.875rem; }
 }
 
 /* The version switch (src/portal.js). portal-hide: the real hero art is hidden while its copy flies.

@@ -21,18 +21,22 @@ const allTools = [...new Set(Object.values(tools).flat())]
 
 // The two versions of the site, as the switch names and explains them.
 const VERSIONS = [
-  ['classic', 'Classic', 'Classic site: everything on one scrolling page'],
-  ['folder', 'Folder', 'Interactive folder: open the file and pixel Louie walks you through it'],
+  ['classic', 'Classic site', 'Classic site: everything on one scrolling page'],
+  ['folder', 'Open the folder', 'Interactive folder: open the file and pixel Louie walks you through it'],
 ]
 
+// One button that says where it goes: the folder from Classic, the Classic site from the folder.
+const ICONS = {
+  folder: <path d="M2 4.5h4.5l1.5 2H14v6.5H2z" />,
+  classic: <><path d="M3.5 2h9v12h-9z" /><path d="M5.5 5h5M5.5 8h5M5.5 11h3" /></>,
+}
 export function ModeSwitch({ mode }) {
+  const [to, label, about] = VERSIONS.find(([m]) => m !== mode)
   return (
-    <div className="mode" role="group" aria-label="Site version">
-      {VERSIONS.map(([m, label, about]) => (
-        <button key={m} type="button" aria-pressed={m === mode} title={about}
-          onClick={() => m !== mode && leave(m)}>{label}</button>
-      ))}
-    </div>
+    <button type="button" className="mode" title={about} onClick={() => leave(to)}>
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">{ICONS[to]}</svg>
+      {label}
+    </button>
   )
 }
 
@@ -138,7 +142,7 @@ function Ticker() {
   return (
     <div className={`f-ticker${paused ? ' paused' : ''}`}>
       <p className="sr-only">Tools I use: {allTools.join(', ')}</p>
-      <div className="f-ticker-track" aria-hidden="true">{row(true)}{row(true)}</div>
+      <div className="f-ticker-view"><div className="f-ticker-track" aria-hidden="true">{row(true)}{row(true)}</div></div>
       <button type="button" className="f-ticker-btn" aria-pressed={paused} onClick={() => setPaused(!paused)}>
         {paused ? 'Play' : 'Pause'}<span className="sr-only"> the moving list of tools</span>
       </button>
@@ -271,11 +275,29 @@ export default function Flat() {
       </main>
 
       <footer className="f-foot">
-        <Logo />
-        <p>{profile.location}</p>
-        <p><a href={`mailto:${profile.email}`}>{profile.email}</a></p>
-        <p><a href={RESUME} download={RESUME_NAME}>Download my résumé (PDF)</a></p>
-        <button type="button" className="f-link" onClick={() => leave('folder')}>Open the interactive folder</button>
+        <div className="f-foot-in">
+          <div className="f-foot-me">
+            <Logo />
+            <p>{profile.role}</p>
+            <p className="f-foot-where">{profile.location}</p>
+          </div>
+          <nav aria-label="Footer">
+            <h2>Sections</h2>
+            <ul>{NAV.map(([id, label, href]) => <li key={id}><a href={href}>{label}</a></li>)}</ul>
+          </nav>
+          <div>
+            <h2>Get in touch</h2>
+            <ul>
+              <li><a href={`mailto:${profile.email}`}>{profile.email}</a></li>
+              <li><a href={RESUME} download={RESUME_NAME}>Download my résumé (PDF)</a></li>
+            </ul>
+            <ModeSwitch mode="classic" />
+          </div>
+        </div>
+        <div className="f-foot-base">
+          <p>© {new Date().getFullYear()} {profile.name}</p>
+          <a href="#top">Back to top</a>
+        </div>
       </footer>
     </div>
   )
