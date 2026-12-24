@@ -47,6 +47,7 @@ The 3D site is a folder you open (design: `docs/superpowers/specs/2026-12-18-fol
 - `src/book/Hud.jsx` + `hud.js`: the game HUD (top left: level = page number, page name, an EXP bar that fills as pages are visited) and achievement pop-ups, each unlocked once per device (localStorage `achievements`) by a real action: opening the map, a project (`guide:present`), a FLOSR part (`room:part`), visiting every page. The HUD's `.crumb` carries `data-phase` for portal.js.
 - `src/book/Map.jsx`: the map, the site's jump-to-any-page menu. A native `<dialog>` (Book and Studio ignore keys while one is open) with a pixel overworld in SVG, one landmark per page (`places` in content.js), Louie's sprite on the current page. The Map button (top right) or the M key opens it; picking a place calls `location.assign('#<id>')`, so the page plays its own transition.
 - `src/guide/`: `Guide.jsx` (Louie, his dialog box and right-click actions menu), `player.js` (sprite animation; decodes the run-length frames), `sprite.js` (generated, don't edit), `camera.js` (the pixel camera), `pixelate.js` (the cover photo turning into pixels).
+- **The McLaren** (`public/models/mclaren.glb`, kind model) is the owner's Blender export with the base model's helper box, plane and 40 m stage floor stripped out (they hid the car).
 - **The 3D model:** `scripts/convert-step.mjs` (dev-only: occt-import-js + glTF-Transform) turns one STEP file per part into a quantized `public/models/flosr.glb`, one node per part. `models3d[].parts[].node` must match the STEP file names.
 - `src/index.css`: all styles. Brand tokens on `:root`: `--ink` #141924, `--paper` #eceef3, `--brand` #8b9cff, `--brand-strong` #4b5bd6, `--warm` #f2b880. Each `.sheet-<id>` sets its own palette (`--bg --fg --muted --accent --line --surface`). The owner found saturated ultramarine tiring: keep large backgrounds muted.
 - `index.html`: fonts (Bricolage Grotesque, Geist, Geist Mono, Pixelify Sans) and Vercel Web Analytics (not on localhost).
@@ -79,7 +80,8 @@ Design: `docs/superpowers/specs/2026-12-21-admin-design.md`. A separate Vite ent
 
 ## Open content gaps
 
-- FLOSR copy (what it does, "redesigned after testing") was inferred from the Fusion component names and folder name; the owner should confirm it.
+- FLOSR is a client project for dental use (owner confirmed). "Redesigned after testing" and "Revision 2" were inferred from the Fusion folder names and still need confirming.
+- Cup holder (3D, part-by-part like FLOSR): waiting on a STEP export per part from Fusion 360. The `.f3d` is kept in `docs/models/` (browsers can't read it; never put it in public/).
 - Web projects without screenshots or a live link: Interview Admin Panel. Graphic, photo and 3D projects still have no real images; real work via `image`/`alt`/`gallery` in `content.js` is the top priority.
 - `reel` (photos and videos) is empty; the photo page shows placeholders.
 - `profile.links` is empty (LinkedIn). The résumé PDF is `public/resume.pdf`, linked from the classic nav.

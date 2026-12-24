@@ -18,7 +18,7 @@ export const chapters = [
   },
   {
     id: 'model', number: '03', nav: '3D', title: '3D modelling and animation',
-    lede: 'I model and animate in Blender and design products in Fusion 360. This is FLOSR, my own design.',
+    lede: 'I model and animate in Blender and design products in Fusion 360. Take apart FLOSR, a dental device I designed for a client, or spin the McLaren I modelled in Blender.',
   },
   {
     id: 'web', number: '04', nav: 'Web', title: 'Web development',

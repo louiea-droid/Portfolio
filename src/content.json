@@ -49,10 +49,10 @@
       "id": "flosr",
       "chapter": "model",
       "name": "FLOSR",
-      "title": "A handheld flossing device, redesigned after testing",
+      "title": "A dental device designed for a client",
       "summary": "Five parts modelled in Fusion 360. The one turning in the viewport is the real assembly.",
-      "details": "I designed FLOSR in Fusion 360: the floss body, two back covers and two spool covers, built around a clean spool, a dirty spool and DC motors. This is the second revision, reworked after testing the first. The model in the 3D chapter is converted straight from my STEP files.",
-      "role": "Product design and CAD",
+      "details": "A client project for dental use. I designed FLOSR in Fusion 360: the floss body, two back covers and two spool covers, built around a clean spool, a dirty spool and DC motors. This is the second revision, reworked after testing the first. The model in the 3D chapter is converted straight from my STEP files.",
+      "role": "Product design and CAD for a client",
       "year": "2026",
       "outcome": "Second revision after testing"
     },
@@ -62,7 +62,7 @@
       "name": "3D work",
       "title": "Models, renders and animation",
       "summary": "Models and animation in Blender; parts designed in Fusion 360.",
-      "details": "A selection of my 3D work: modelling and animation in Blender, and part design in Fusion 360. Renders and clips are coming soon.",
+      "details": "A selection of my 3D work: modelling and animation in Blender, like a McLaren I built up from a base model, and part design in Fusion 360. Renders and clips are coming soon.",
       "role": "3D modelling and animation",
       "year": "2026",
       "outcome": "Blender and Fusion 360"
@@ -385,7 +385,7 @@
       "id": "flosr",
       "kind": "parts",
       "name": "FLOSR",
-      "subtitle": "Revision 2, modelled in Fusion 360",
+      "subtitle": "A dental device for a client, modelled in Fusion 360",
       "file": "/models/flosr.glb",
       "parts": [
         {
@@ -410,10 +410,18 @@
         }
       ],
       "tour": {
-        "intro": "This is FLOSR, a device I designed in Fusion 360. Let's take it apart.",
+        "intro": "This is FLOSR, a dental device I designed in Fusion 360 for a client. Let's take it apart.",
         "apart": "It has five parts. Drag to spin it around.",
         "outro": "And back together. That's FLOSR, Revision 2."
       }
+    },
+    {
+      "id": "mclaren",
+      "kind": "model",
+      "name": "McLaren",
+      "subtitle": "Modelled in Blender from a base model",
+      "file": "/models/mclaren.glb",
+      "text": "This is a McLaren I modelled in Blender. I started from a base model and built it out to try it. Drag to spin it around."
     }
   ],
   "reel": {
