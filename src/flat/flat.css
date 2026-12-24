@@ -105,7 +105,8 @@ html:has(.flat) { scroll-behavior: smooth; scroll-padding-top: 76px; }
     var(--ink);
   transform-origin: 50% 100%; animation: panel 0.8s var(--ease) 0.1s both;
 }
-.f-hero-art > img { position: relative; width: min(100%, 400px); height: auto; animation: photo 1s var(--ease) 0.35s both; }
+.f-hero-art > img { position: relative; width: min(100%, 400px); height: auto; animation: photo 1s var(--ease) 0.35s both; cursor: pointer; }
+.f-hero-art > img:focus-visible { outline: 3px solid var(--brand, #8b9cff); outline-offset: 6px; border-radius: 4px; }
 
 @keyframes rise { from { translate: 0 105%; } }
 @keyframes fade-up { from { opacity: 0; translate: 0 14px; } }

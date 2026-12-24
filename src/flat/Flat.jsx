@@ -202,7 +202,10 @@ export default function Flat() {
             </p>
           </div>
           <div className="f-hero-art">
-            <img src={photo.cutout ?? photo.src} alt={photo.alt} width={photo.width} height={photo.height} fetchPriority="high" />
+            <img src={photo.cutout ?? photo.src} alt={`${photo.alt}. Open the interactive folder`} width={photo.width} height={photo.height} fetchPriority="high"
+              role="button" tabIndex={0} title="Open the interactive folder"
+              onClick={() => leave('folder')}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); leave('folder') } }} />
             <Pixel />
           </div>
         </section>
