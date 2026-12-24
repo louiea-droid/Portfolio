@@ -5,6 +5,7 @@
 // his dialog box on his left).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPlayer, draw } from './player.js'
+import { sfx } from '../sound.js'
 
 const LABELS = { back: 'Back', next: 'Next', close: 'Title screen' }
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -68,9 +69,10 @@ function Bubble({ text, tag, choices, onChoice, instant, stay, onHide }) {
 
   useEffect(() => {
     if (done) return
+    if (n % 3 === 0 && text[n] !== ' ') sfx.talk() // his voice: a blip every few letters
     const t = setTimeout(() => setN((x) => x + 1), 22)
     return () => clearTimeout(t)
-  }, [n, done])
+  }, [n, done, text])
 
   useEffect(() => {
     if (done) box.current?.querySelector('[data-main]')?.focus({ preventScroll: true })
@@ -82,7 +84,7 @@ function Bubble({ text, tag, choices, onChoice, instant, stay, onHide }) {
       <b>{tag}</b>
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">{text.slice(0, n)}</span>
-      <div className="choices" hidden={!done}>
+      <div className="choices" hidden={!done} onFocus={sfx.tick} onPointerOver={(e) => { if (e.target.closest('button') !== e.relatedTarget?.closest('button')) sfx.tick() }}>
         {choices.map((c) => (
           <button key={c} type="button" data-main={c !== 'back' || undefined}
             onClick={(e) => { e.stopPropagation(); onChoice(c) }}>{LABELS[c]}</button>

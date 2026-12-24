@@ -3,6 +3,7 @@
 // page reached (the title screen's Continue). No DOM here;
 // Hud.jsx reads it with useSyncExternalStore.
 import { PAGES } from './book.js'
+import { sfx } from '../sound.js'
 
 export const ACHIEVEMENTS = {
   map: 'Cartographer: opened the map',
@@ -13,11 +14,10 @@ export const ACHIEVEMENTS = {
 
 const KEY = 'achievements'
 const LAST = 'lastPage'
-const SOUND = 'sound' // retro sound effects, off unless the visitor turns them on
 const visited = new Set()
 const listeners = new Set()
 const read = (k) => { try { return localStorage.getItem(k) } catch { return null } }
-let state = { exp: 0, toast: null, earned: earned(), last: PAGES.indexOf(read(LAST)), sound: read(SOUND) === 'on' }
+let state = { exp: 0, toast: null, earned: earned(), last: PAGES.indexOf(read(LAST)) }
 const queue = []
 let timer = 0
 
@@ -55,33 +55,3 @@ export function visit(page) {
   if (visited.size === PAGES.length) achieve('explorer')
 }
 
-// Square-wave beeps made on the spot (Web Audio), so there are no sound files to load.
-let audio = null
-function tone(notes) {
-  if (!state.sound) return
-  try {
-    audio ??= new AudioContext()
-    const t0 = audio.currentTime
-    for (const [freq, at, len] of notes) {
-      const o = audio.createOscillator(), g = audio.createGain()
-      o.type = 'square'
-      o.frequency.value = freq
-      g.gain.setValueAtTime(0.04, t0 + at)
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len)
-      o.connect(g).connect(audio.destination)
-      o.start(t0 + at)
-      o.stop(t0 + at + len)
-    }
-  } catch { /* no Web Audio: stay quiet */ }
-}
-export const sfx = {
-  blip: () => tone([[660, 0, 0.07]]),
-  start: () => tone([[523, 0, 0.09], [659, 0.09, 0.09], [784, 0.18, 0.16]]),
-  jingle: () => tone([[784, 0, 0.09], [988, 0.09, 0.09], [1319, 0.18, 0.22]]),
-}
-export function toggleSound() {
-  const on = !state.sound
-  try { localStorage.setItem(SOUND, on ? 'on' : 'off') } catch { /* private mode: this visit only */ }
-  set({ sound: on })
-  sfx.blip()
-}

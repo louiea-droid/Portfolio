@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import process from 'node:process'
 
 // Link previews need an absolute og:image. On Vercel the build knows the site's production
 // address (a system env var), so /og.png becomes https://<that address>/og.png there.

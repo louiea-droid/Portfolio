@@ -1,6 +1,7 @@
 // Shared pieces of the pages: project cards and the contact form.
 import { useState } from 'react'
 import { profile } from './content.js'
+import { sfx } from './sound.js'
 
 export function ProjectCards({ list }) {
   if (!list.length) return null
@@ -48,6 +49,7 @@ export function Contact() {
       if (!r.ok) throw new Error(data.error || 'The message could not be sent.')
       form.reset()
       setStatus({ state: 'sent', note: "Message sent. I'll reply to the email you gave." })
+      sfx.coin()
       dispatchEvent(new Event('guide:dance')) // the pixel guide celebrates
     } catch (err) {
       setStatus({ state: 'error', note: `${err.message} Email me directly at ${profile.email}.` })

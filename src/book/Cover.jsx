@@ -2,16 +2,20 @@
 // his photo framed as "Player 1", a short intro and a menu (Press start opens the file).
 // Opening it (opening.js): he steps out of the portrait, a portal opens on the ground and he jumps in.
 // The class names .cover, .front and .photo are what portal.js and opening.js look for.
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { profile, chapters } from '../content.js'
 import { PAGES, hashFor } from './book.js'
-import { subscribe, snapshot, toggleSound } from './hud.js'
+import { subscribe, snapshot } from './hud.js'
+import * as sound from '../sound.js'
 import { leave } from '../portal.js'
 import Land from './Land.jsx'
 
 export default function Cover({ stageRef, bookRef, coverRef, photoRef, ringRef, onOpen, hint }) {
   // Continue: back to the last page reached (hud.js), past the first one. Opening reads the hash.
-  const { last, sound } = useSyncExternalStore(subscribe, snapshot)
+  const { last } = useSyncExternalStore(subscribe, snapshot)
+  const { sound: sfxOn, music } = useSyncExternalStore(sound.subscribe, sound.snapshot)
+  // The title loop plays while this screen shows and music is on.
+  useEffect(() => { sound.playMusic(hint && music); return () => sound.playMusic(false) }, [hint, music])
   const resume = () => { history.replaceState(null, '', hashFor(last)); onOpen() }
   const start = () => { history.replaceState(null, '', location.pathname + location.search); onOpen() }
   return (
@@ -36,13 +40,14 @@ export default function Cover({ stageRef, bookRef, coverRef, photoRef, ringRef, 
               </figure>
               <div className="title-side">
                 <p className="pitch">Computer engineer. {profile.pitch}</p>
-                <nav className="title-menu" aria-label="Start">
+                <nav className="title-menu" aria-label="Start" onFocus={sound.sfx.tick} onPointerOver={(e) => { if (e.target.closest('button') !== e.relatedTarget?.closest('button')) sound.sfx.tick() }}>
                   {last > 0 ? <>
                     <button type="button" className="open-btn" onClick={resume}>Continue <small>Lv {last + 1}, {chapters.find((c) => c.id === PAGES[last]).nav}</small></button>
                     <button type="button" onClick={start}>New game</button>
                   </> : <button type="button" className="open-btn" onClick={onOpen}>Press start</button>}
                   <button type="button" onClick={() => leave('classic')}>Classic site</button>
-                  <button type="button" aria-pressed={sound} onClick={toggleSound}>Sound {sound ? 'on' : 'off'}</button>
+                  <button type="button" aria-pressed={sfxOn} onClick={sound.toggleSound}>Sound {sfxOn ? 'on' : 'off'}</button>
+                  <button type="button" aria-pressed={music} onClick={sound.toggleMusic}>Music {music ? 'on' : 'off'}</button>
                 </nav>
               </div>
             </div>

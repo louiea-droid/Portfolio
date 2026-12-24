@@ -6,6 +6,7 @@ import { profile } from '../content.js'
 import { SPRITE } from '../guide/sprite.js'
 import { draw, M } from '../guide/player.js'
 import { pixelate } from '../guide/pixelate.js'
+import { sfx } from '../sound.js'
 
 const ASPECT = SPRITE.w / SPRITE.h
 const cutout = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: profile.photo.cutout })
@@ -98,6 +99,7 @@ export function playOpening({ stage, book, cover, photo, ring, inside, guide }, 
       guide.player.walk(1)
       await r.anim(g, [{ left: `${from.left}px`, top: `${from.top}px` }, { left: `${to.left}px`, top: `${to.top}px` }],
         { duration: 450, easing: 'linear' }).finished
+      sfx.portal()
       // He jumps, turns into blue light and is pulled into the ring (the sheet's "entering a portal").
       guide.player.play([...M.jump.slice(0, 3), ...M.portal], 75)
       await r.anim(g, [

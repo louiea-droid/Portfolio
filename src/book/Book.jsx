@@ -7,6 +7,7 @@ import Pages from './Pages.jsx'
 import WorldMap from './Map.jsx'
 import { ModeSwitch } from '../flat/Flat.jsx'
 import Hud from './Hud.jsx'
+import { sfx } from '../sound.js'
 import Cover from './Cover.jsx'
 import { createRing } from './ring.js'
 import { playOpening, playClosing, restTransform } from './opening.js'
@@ -141,6 +142,7 @@ export default function Book() {
     if (!(await step(c.animate([{ scale: 0, rotate: '-25deg' }, { scale: 1, rotate: '0deg' }], { duration: 280, easing: 'steps(5)' })))) return
     const up = `${-r.width * 0.12}px ${-r.height * 0.26}px`
     if (!(await step(c.animate([{ translate: '0 0' }, { translate: up }], { duration: 380, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' })))) return
+    sfx.shutter()
     const pop = c.animate([{ filter: 'brightness(3) drop-shadow(0 0 14px #fff)' }, { filter: 'none' }], { duration: 260 })
     if (swap) {
       const fl = flashRef.current
@@ -242,6 +244,7 @@ export default function Book() {
   async function portalTurn(swap) {
     const g = guideApi.current, p = floorRef.current, dark = iris(wipeRef.current)
     if (!g) { swap(); return dark.end() }
+    sfx.portal()
     const rect = g.el.getBoundingClientRect(), h = rect.height
     const cx = rect.left + rect.width / 2, cy = rect.bottom - h * 0.03
     Object.assign(p.style, { left: `${cx}px`, top: `${cy}px`, width: `${h * 0.8}px`, display: 'block' })
@@ -360,7 +363,7 @@ export default function Book() {
       else {
         // He reacts: points the brush strokes on, thinks while the code runs, waves the menu open.
         if (kind === 'brush') g?.player.point()
-        else if (kind === 'code') g?.player.think()
+        else if (kind === 'code') { g?.player.think(); sfx.typing() }
         else if (kind === 'menu') g?.player.wave()
         else g?.player.hop()
         await TRANSITIONS[kind]({ layer: wipeRef.current, from, to: () => sheets.current[next.page], swap, origin: g?.el.getBoundingClientRect() })

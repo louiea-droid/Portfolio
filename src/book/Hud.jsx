@@ -2,14 +2,16 @@
 // achievement pop-ups (hud.js). The .crumb element also carries data-phase for portal.js.
 import { useEffect, useSyncExternalStore } from 'react'
 import { PAGES } from './book.js'
-import { subscribe, snapshot, visit, achieve, sfx, toggleSound } from './hud.js'
+import { subscribe, snapshot, visit, achieve } from './hud.js'
+import * as sound from '../sound.js'
 
 export default function Hud({ phase, page, title, className }) {
-  const { exp, toast, sound } = useSyncExternalStore(subscribe, snapshot)
+  const { exp, toast } = useSyncExternalStore(subscribe, snapshot)
+  const { sound: on } = useSyncExternalStore(sound.subscribe, sound.snapshot)
   const open = phase === 'open'
 
-  useEffect(() => { if (open) { visit(page); sfx.blip() } }, [open, page])
-  useEffect(() => { if (phase === 'opening') sfx.start() }, [phase])
+  useEffect(() => { if (open) { visit(page); sound.sfx.blip() } }, [open, page])
+  useEffect(() => { if (phase === 'opening') sound.sfx.start() }, [phase])
   useEffect(() => {
     const onPresent = (e) => { if (e.detail?.id) achieve('project') }
     const onPart = (e) => { if (e.detail) achieve('parts') }
@@ -26,7 +28,7 @@ export default function Hud({ phase, page, title, className }) {
           <span className="hud-exp" role="img" aria-label={`${Math.round(exp * PAGES.length)} of ${PAGES.length} pages visited`}>
             <span>EXP</span><i style={{ '--exp': exp }} />
           </span>
-          <button type="button" className="hud-sound" aria-pressed={sound} onClick={toggleSound}>Sound {sound ? 'on' : 'off'}</button>
+          <button type="button" className="hud-sound" aria-pressed={on} onClick={sound.toggleSound}>Sound {on ? 'on' : 'off'}</button>
         </>}
       </p>
       <div className={`hud-toast${toast ? ' on' : ''}`} role="status">
